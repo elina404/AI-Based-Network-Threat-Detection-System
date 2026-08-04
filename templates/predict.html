@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Prediction</title>
+</head>
+
+<body>
+
+    <h1>Network Threat Prediction</h1>
+
+    <p>Select a dataset to predict network threats.</p>
+
+    <hr>
+
+    <form action="/predict" method="POST" enctype="multipart/form-data">
+
+        <label>Select Dataset</label><br><br>
+
+        <input type="file" name="dataset"><br><br>
+
+        <button type="submit">
+            Upload & Predict
+        </button>
+
+    </form>
+
+    {% if prediction %}
+
+    <hr>
+
+    <h2>Prediction Result</h2>
+
+    <p>{{ prediction }}</p>
+
+    {% endif %}
+
+    <br>
+
+    <a href="/">Back to Home</a>
+
+</body>
+
+</html>
