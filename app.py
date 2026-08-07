@@ -4,10 +4,14 @@ import pandas as pd
 import joblib
 import os
 
+# =====================================================
+# Flask App
+# =====================================================
+
 app = Flask(__name__)
 
 # =====================================================
-# Load Trained AI Model
+# Load AI Model
 # =====================================================
 
 MODEL_PATH = "dataset/models/random_forest_model.pkl"
@@ -16,14 +20,17 @@ LABEL_ENCODER_PATH = "dataset/models/label_encoder.pkl"
 model = joblib.load(MODEL_PATH)
 label_encoder = joblib.load(LABEL_ENCODER_PATH)
 
-print("✅ AI Model Loaded Successfully!")
-print("✅ Label Encoder Loaded Successfully!")
+print("===================================")
+print(" AI Model Loaded Successfully")
+print(" Label Encoder Loaded Successfully")
+print("===================================")
 
 # =====================================================
 # Upload Folder
 # =====================================================
 
 UPLOAD_FOLDER = "uploads"
+
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
@@ -34,8 +41,8 @@ app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 
 @app.route("/")
 def home():
-    return render_template("index.html")
 
+    return render_template("index.html")
 
 # =====================================================
 # Prediction Page
@@ -45,10 +52,19 @@ def home():
 def predict():
 
     prediction_summary = None
+
     total_records = 0
+
     total_attack_types = 0
 
+    benign_count = 0
+
+    attack_count = 0
+
+    most_common_attack = "N/A"
+
     chart_labels = []
+
     chart_values = []
 
     error = None
@@ -68,25 +84,18 @@ def predict():
 
             try:
 
-                # ===========================================
-                # Read CSV Dataset
-                # ===========================================
+                # ==========================================
+                # Read Uploaded CSV
+                # ==========================================
 
                 df = pd.read_csv(filepath)
 
                 print("\n========== Uploaded Dataset ==========")
                 print(df.columns.tolist())
 
-                # ===========================================
-                # Remove Label Column (if available)
-                # ===========================================
-
-                if "Label" in df.columns:
-                    df = df.drop(columns=["Label"])
-
-                # ===========================================
-                # Validate Dataset Columns
-                # ===========================================
+                # ==========================================
+                # Dataset Validation
+                # ==========================================
 
                 missing_columns = [
                     column
@@ -95,88 +104,177 @@ def predict():
                 ]
 
                 if missing_columns:
+
                     raise ValueError(
-                        "Invalid dataset.\n\nMissing columns:\n"
+                        "Invalid Dataset!\n\nMissing Columns:\n\n"
                         + "\n".join(missing_columns)
                     )
 
-                print(f"\nFeatures used for prediction: {df.shape[1]}")
+                # ==========================================
+                # Remove Label Column
+                # ==========================================
 
-                # ===========================================
+                if "Label" in df.columns:
+
+                    df = df.drop(columns=["Label"])
+
+                print(f"\nFeatures Used : {df.shape[1]}")
+
+                # ==========================================
                 # AI Prediction
-                # ===========================================
+                # ==========================================
 
                 predictions = model.predict(df)
 
-                attack_names = label_encoder.inverse_transform(predictions)
+                attack_names = label_encoder.inverse_transform(
+                    predictions
+                )
 
                 print("\nPrediction Completed Successfully!")
+
                 print("\nFirst 10 Predictions:")
+
                 print(attack_names[:10])
 
-                # ===========================================
+                # ==========================================
                 # Create Prediction Report
-                # ===========================================
+                # ==========================================
+
+                # ==========================================
+                # Create Threat Level
+                # ==========================================
+
+                threat_levels = []
+
+                for attack in attack_names:
+
+                    if attack.upper() == "BENIGN":
+                        threat_levels.append("Low")
+
+                    elif attack.upper() in [
+                        "DOS HULK",
+                        "DDOS",
+                        "PORTSCAN",
+                        "BOT",
+                        "BRUTE FORCE"
+                    ]:
+                        threat_levels.append("High")
+
+                    else:
+                        threat_levels.append("Medium")
+
+
+                # ==========================================
+                # Create Prediction Report
+                # ==========================================
 
                 result_df = pd.DataFrame({
-                    "Prediction": attack_names
+
+                    "Row": range(1, len(attack_names) + 1),
+
+                    "Prediction": attack_names,
+
+                    "Threat Level": threat_levels
+
                 })
 
                 REPORT_FILE = "prediction_report.csv"
 
                 result_df.to_csv(
+
                     REPORT_FILE,
+
                     index=False
+
                 )
 
-                print("✅ Prediction Report Saved!")
+                print("\nPrediction Report Saved Successfully!")
 
-                # ===========================================
-                # Prediction Summary
-                # ===========================================
+                # ==========================================
+                # Generate Prediction Summary
+                # ==========================================
 
                 summary = result_df["Prediction"].value_counts()
 
                 prediction_summary = summary.reset_index()
 
                 prediction_summary.columns = [
+
                     "Attack Type",
+
                     "Count"
+
                 ]
 
-                # ===========================================
-                # Data for Charts
-                # ===========================================
-
-                chart_labels = prediction_summary["Attack Type"].tolist()
-
-                chart_values = prediction_summary["Count"].tolist()
+                # ==========================================
+                # Dashboard Statistics
+                # ==========================================
 
                 total_records = len(result_df)
 
                 total_attack_types = len(summary)
 
+                benign_count = int(summary.get("Benign", 0))
+
+                attack_count = total_records - benign_count
+
+                if len(summary) > 0:
+
+                    most_common_attack = summary.idxmax()
+
+                else:
+
+                    most_common_attack = "N/A"
+
+                # ==========================================
+                # Chart Data
+                # ==========================================
+
+                chart_labels = prediction_summary[
+                    "Attack Type"
+                ].tolist()
+
+                chart_values = prediction_summary[
+                    "Count"
+                ].tolist()
+
             except Exception as e:
 
                 error = str(e)
 
-                print(f"\n❌ {error}")
+                print("\n========== ERROR ==========")
+
+                print(error)
 
     return render_template(
+
         "predict.html",
 
         prediction_summary=(
+
             prediction_summary.to_html(
+
                 classes="table table-bordered table-striped table-hover",
+
                 index=False
+
             )
+
             if prediction_summary is not None
+
             else None
+
         ),
 
         total_records=total_records,
 
         total_attack_types=total_attack_types,
+
+        benign_count=benign_count,
+
+        attack_count=attack_count,
+
+        most_common_attack=most_common_attack,
 
         model_name="Random Forest",
 
@@ -187,8 +285,8 @@ def predict():
         chart_values=chart_values,
 
         error=error
-    )
 
+    )    
 
 # =====================================================
 # Download Prediction Report
@@ -202,15 +300,19 @@ def download_report():
     if os.path.exists(report):
         return send_file(
             report,
-            as_attachment=True
+            as_attachment=True,
+            download_name="prediction_report.csv"
         )
 
     return "No prediction report found."
 
 
 # =====================================================
-# Run Flask
+# Run Flask Application
 # =====================================================
 
 if __name__ == "__main__":
+
+    print("Starting Flask server...")
+
     app.run(debug=True)
