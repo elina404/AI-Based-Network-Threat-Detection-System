@@ -2,473 +2,825 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>AI Threat Detection Dashboard</title>
 
-    <title>Prediction Dashboard</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 
     <style>
 
-        body{
-            background:#eef2f7;
+        body {
+            background: #f5f7fb;
+            font-family: "Segoe UI", sans-serif;
         }
 
-        .dashboard-card{
-            transition:0.3s;
+
+        /* Navbar */
+
+        .navbar {
+            background: linear-gradient(135deg, #0f172a, #1e293b);
         }
 
-        .dashboard-card:hover{
-            transform:translateY(-5px);
+
+        .navbar-brand {
+            font-weight: bold;
+            color: white !important;
         }
 
-        footer{
-            margin-top:60px;
+
+
+        /* Dashboard Header */
+
+        .dashboard-header {
+
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            margin-top: 25px;
+
+        }
+
+
+        .dashboard-header h1 {
+
+            font-size: 32px;
+            font-weight: 700;
+
+        }
+
+
+
+        /* Cards */
+
+        .stat-card {
+
+            border: none;
+            border-radius: 15px;
+            padding: 25px;
+            color: white;
+            transition: 0.3s;
+
+        }
+
+
+        .stat-card:hover {
+
+            transform: translateY(-5px);
+
+        }
+
+
+        .card-blue {
+
+            background: linear-gradient(135deg,#2563eb,#3b82f6);
+
+        }
+
+
+        .card-green {
+
+            background: linear-gradient(135deg,#059669,#10b981);
+
+        }
+
+
+        .card-red {
+
+            background: linear-gradient(135deg,#dc2626,#ef4444);
+
+        }
+
+
+        .card-purple {
+
+            background: linear-gradient(135deg,#7c3aed,#a855f7);
+
+        }
+
+
+
+        .stat-number {
+
+            font-size: 35px;
+            font-weight: bold;
+
+        }
+
+
+
+        /* Upload Box */
+
+
+        .upload-box {
+
+            background:white;
+            border-radius:15px;
+            padding:30px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.08);
+
+        }
+
+
+        .btn-custom {
+
+            background:#2563eb;
+            color:white;
+            border-radius:10px;
+            padding:12px 25px;
+            border:none;
+
+        }
+
+
+        .btn-custom:hover {
+
+            background:#1d4ed8;
+            color:white;
+
+        }
+
+
+
+        /* Tables */
+
+
+        .table-container {
+
+            background:white;
+            padding:25px;
+            border-radius:15px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.08);
+
+        }
+
+
+
+        table {
+
+            border-radius:10px;
+            overflow:hidden;
+
+        }
+
+
+
+
+        /* Chart */
+
+        .chart-container {
+
+            background:white;
+            padding:30px;
+            border-radius:15px;
+            box-shadow:0 5px 20px rgba(0,0,0,0.08);
+
+        }
+
+
+        #threatChart {
+
+            max-height:350px;
+
+        }
+
+
+
+
+        /* Footer */
+
+        footer {
+
+            margin-top:40px;
             padding:20px;
             text-align:center;
-            background:#212529;
-            color:white;
-        }
-
-        /* ===== Prediction Summary Table ===== */
-
-        table{
-
-            width:100% !important;
-
-            text-align:center;
-
-        }
-
-        table th{
-
-            background:#0d6efd !important;
-
+            background:#0f172a;
             color:white;
 
-            text-align:center;
-
         }
 
-        table td{
 
-            text-align:center;
 
-            vertical-align:middle;
+
+        @media(max-width:768px){
+
+            .dashboard-header h1{
+
+                font-size:24px;
+
+            }
+
+
+            .stat-number{
+
+                font-size:28px;
+
+            }
 
         }
 
 
     </style>
 
+
 </head>
+
 
 <body>
 
-<!-- Navigation -->
+<body>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+    <!-- =========================
+         NAVIGATION BAR
+    ========================== -->
 
-<div class="container">
+    <nav class="navbar navbar-dark">
 
-<a class="navbar-brand" href="/">
-🛡 AI Threat Detector
-</a>
+        <div class="container">
 
-<button
-class="navbar-toggler"
-type="button"
-data-bs-toggle="collapse"
-data-bs-target="#navbar">
+            <a class="navbar-brand" href="#">
+                <i class="fas fa-shield-halved"></i>
+                AI Threat Detection System
+            </a>
 
-<span class="navbar-toggler-icon"></span>
+            <span class="text-white">
+                <i class="fas fa-user-shield"></i>
+                Security Dashboard
+            </span>
 
-</button>
+        </div>
 
-<div class="collapse navbar-collapse" id="navbar">
+    </nav>
 
-<ul class="navbar-nav ms-auto">
 
-<li class="nav-item">
+    <!-- =========================
+         MAIN CONTENT
+    ========================== -->
 
-<a class="nav-link" href="/">
-🏠 Home
-</a>
+    <div class="container">
 
-</li>
 
-<li class="nav-item">
+        <!-- =========================
+             DASHBOARD HEADER
+        ========================== -->
 
-<a class="nav-link active" href="/predict">
-🔍 Prediction
-</a>
+        <div class="dashboard-header">
 
-</li>
+            <div class="row align-items-center">
 
-</ul>
+                <div class="col-md-8">
 
-</div>
+                    <h1>
+                        <i class="fas fa-chart-line"></i>
+                        Network Threat Detection
+                    </h1>
 
-</div>
+                    <p class="mb-0">
+                        AI-powered network traffic analysis and
+                        threat prediction dashboard.
+                    </p>
 
-</nav>
+                </div>
 
-<!-- Main Container -->
 
-<div class="container mt-5">
+                <div class="col-md-4 text-md-end mt-3 mt-md-0">
 
-<div class="card shadow">
+                    <span class="badge bg-light text-primary p-2">
 
-<div class="card-body">
+                        <i class="fas fa-circle"
+                           style="font-size:8px;"></i>
 
-<h2 class="text-center mb-4">
+                        System Active
 
-AI-Based Network Threat Detection System
+                    </span>
 
-</h2>
-
-{% if error %}
-
-<div class="alert alert-danger">
-
-<b>Error:</b>
-
-{{ error }}
-
-</div>
-
-{% endif %}
-
-<form
-action="/predict"
-method="POST"
-enctype="multipart/form-data">
-
-<div class="mb-3">
-
-<label class="form-label">
-
-Select CSV Dataset
-
-</label>
-
-<input
-type="file"
-class="form-control"
-name="dataset"
-accept=".csv"
-required>
-
-</div>
-
-<div class="text-center">
-
-<button
-class="btn btn-primary btn-lg"
-type="submit">
-
-Upload & Predict
-
-</button>
-
-</div>
-
-</form>
-
-{% if prediction_summary %}
-
-<hr>
-
-<h3 class="text-center">
-
-Prediction Dashboard
-
-</h3>
-
-<div class="row mt-4 g-4">
-
-    <div class="col-md-4">
-
-        <div class="card shadow dashboard-card text-center">
-
-            <div class="card-body">
-
-                <h5>📝 Total Records</h5>
-
-                <h2>{{ total_records }}</h2>
+                </div>
 
             </div>
 
         </div>
 
-    </div>
 
-    <div class="col-md-4">
 
-        <div class="card shadow dashboard-card text-center">
+        <!-- =========================
+             DASHBOARD STATISTICS
+        ========================== -->
 
-            <div class="card-body">
+        <div class="row g-4 mt-2">
 
-                <h5>🟢 Benign Traffic</h5>
 
-                <h2>{{ benign_count }}</h2>
+            <!-- Total Records -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="stat-card card-blue">
+
+                    <div class="d-flex justify-content-between">
+
+                        <div>
+
+                            <p class="mb-1">
+                                Total Traffic
+                            </p>
+
+                            <div class="stat-number">
+                                {{ total_records }}
+                            </div>
+
+                        </div>
+
+                        <div>
+
+                            <i class="fas fa-network-wired fa-2x"></i>
+
+                        </div>
+
+                    </div>
+
+                    <small>
+                        Network records analyzed
+                    </small>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Benign Traffic -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="stat-card card-green">
+
+                    <div class="d-flex justify-content-between">
+
+                        <div>
+
+                            <p class="mb-1">
+                                Normal Traffic
+                            </p>
+
+                            <div class="stat-number">
+                                {{ benign_count }}
+                            </div>
+
+                        </div>
+
+                        <div>
+
+                            <i class="fas fa-check-circle fa-2x"></i>
+
+                        </div>
+
+                    </div>
+
+                    <small>
+                        Legitimate network activity
+                    </small>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Attack Count -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="stat-card card-red">
+
+                    <div class="d-flex justify-content-between">
+
+                        <div>
+
+                            <p class="mb-1">
+                                Threats Detected
+                            </p>
+
+                            <div class="stat-number">
+                                {{ attack_count }}
+                            </div>
+
+                        </div>
+
+                        <div>
+
+                            <i class="fas fa-triangle-exclamation fa-2x"></i>
+
+                        </div>
+
+                    </div>
+
+                    <small>
+                        Suspicious network activity
+                    </small>
+
+                </div>
+
+            </div>
+
+
+
+            <!-- Attack Types -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="stat-card card-purple">
+
+                    <div class="d-flex justify-content-between">
+
+                        <div>
+
+                            <p class="mb-1">
+                                Attack Types
+                            </p>
+
+                            <div class="stat-number">
+                                {{ total_attack_types }}
+                            </div>
+
+                        </div>
+
+                        <div>
+
+                            <i class="fas fa-list-check fa-2x"></i>
+
+                        </div>
+
+                    </div>
+
+                    <small>
+                        Different classifications detected
+                    </small>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+
+        <!-- =========================
+             UPLOAD SECTION
+        ========================== -->
+
+        <div class="upload-box mt-4">
+
+            <div class="row align-items-center">
+
+
+                <div class="col-md-7">
+
+                    <h4 class="mb-2">
+
+                        <i class="fas fa-file-upload text-primary"></i>
+
+                        Upload Network Traffic Dataset
+
+                    </h4>
+
+                    <p class="text-muted mb-md-0">
+
+                        Upload a CSV file containing network traffic
+                        features for AI-based threat prediction.
+
+                    </p>
+
+                </div>
+
+
+                <div class="col-md-5">
+
+                    <form
+                        action="/predict"
+                        method="POST"
+                        enctype="multipart/form-data"
+                    >
+
+                        <div class="input-group">
+
+                            <input
+                                type="file"
+                                class="form-control"
+                                name="dataset"
+                                accept=".csv"
+                                required
+                            >
+
+                            <button
+                                class="btn btn-custom"
+                                type="submit"
+                            >
+
+                                <i class="fas fa-magnifying-glass"></i>
+
+                                Start Prediction
+
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
 
             </div>
 
         </div>
 
-    </div>
 
-    <div class="col-md-4">
 
-        <div class="card shadow dashboard-card text-center">
+        <!-- =========================
+             ERROR MESSAGE
+        ========================== -->
 
-            <div class="card-body">
+        {% if error %}
 
-                <h5>🔴 Attacks Detected</h5>
+        <div class="alert alert-danger mt-4">
 
-                <h2>{{ attack_count }}</h2>
+            <i class="fas fa-circle-exclamation"></i>
+
+            <strong>Prediction Error</strong>
+
+            <hr>
+
+            <pre class="mb-0"
+                 style="white-space: pre-wrap;">{{ error }}</pre>
+
+        </div>
+
+        {% endif %}
+
+
+
+        <!-- =========================
+             INFORMATION
+        ========================== -->
+
+        <div class="alert alert-info mt-4">
+
+            <i class="fas fa-circle-info"></i>
+
+            <strong>How it works:</strong>
+
+            Upload your network traffic CSV file.
+            The trained Random Forest machine-learning model
+            analyzes the traffic and classifies it into
+            different network attack categories.
+
+        </div>
+
+         <!-- =========================
+             PREDICTION RESULTS
+        ========================== -->
+
+        {% if prediction_summary %}
+
+        <div class="row g-4 mt-2">
+
+            <!-- Prediction Summary Table -->
+
+            <div class="col-lg-7">
+
+                <div class="table-container">
+
+                    <h4 class="mb-1">
+                        <i class="fas fa-table text-primary"></i>
+                        Prediction Summary
+                    </h4>
+
+                    <p class="text-muted">
+                        Network traffic classification results
+                    </p>
+
+                    <div class="table-responsive">
+
+                        {{ prediction_summary|safe }}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Pie Chart -->
+
+            <div class="col-lg-5">
+
+                <div class="chart-container">
+
+                    <h4 class="mb-1">
+                        <i class="fas fa-chart-pie text-primary"></i>
+                        Threat Distribution
+                    </h4>
+
+                    <p class="text-muted">
+                        Distribution of detected network traffic
+                    </p>
+
+                    <div class="d-flex justify-content-center">
+
+                        <canvas id="threatChart"></canvas>
+
+                    </div>
+
+                </div>
 
             </div>
 
         </div>
 
-    </div>
 
-    <div class="col-md-4">
+        <!-- Most Common Attack -->
 
-        <div class="card shadow dashboard-card text-center">
+        <div class="row mt-4">
 
-            <div class="card-body">
+            <div class="col-12">
 
-                <h5>⚠ Most Common Attack</h5>
+                <div class="alert alert-warning">
 
-                <h4>{{ most_common_attack }}</h4>
+                    <i class="fas fa-triangle-exclamation me-2"></i>
 
-            </div>
+                    <strong>Most Common Detection:</strong>
 
-        </div>
+                    {{ most_common_attack }}
 
-    </div>
-
-    <div class="col-md-4">
-
-        <div class="card shadow dashboard-card text-center">
-
-            <div class="card-body">
-
-                <h5>🤖 AI Model</h5>
-
-                <h4>{{ model_name }}</h4>
+                </div>
 
             </div>
 
         </div>
 
-    </div>
 
-    <div class="col-md-4">
+        <!-- Download Report -->
 
-        <div class="card shadow dashboard-card text-center">
+        <div class="text-center mt-3 mb-4">
 
-            <div class="card-body">
+            <a
+                href="/download-report"
+                class="btn btn-custom"
+            >
 
-                <h5>🎯 Accuracy</h5>
+                <i class="fas fa-download"></i>
 
-                <h2>{{ accuracy }}</h2>
+                Download Prediction Report
 
-            </div>
+            </a>
 
         </div>
 
+        {% endif %}
+       
+            </a>
+
+        </div>
+
+
+
+            <!-- =========================
+             FOOTER
+        ========================== -->
+
+        <footer class="mt-5">
+
+            <div class="container">
+
+                <div class="row align-items-center">
+
+                    <!-- System Name -->
+
+                    <div class="col-md-6 text-md-start text-center">
+
+                        <p class="mb-1">
+
+                            <i class="fas fa-shield-halved"></i>
+
+                            <strong>
+                                AI-Based Network Threat Detection System
+                            </strong>
+
+                        </p>
+
+                        <small>
+                            AI-powered network security analysis
+                        </small>
+
+                    </div>
+
+
+                    <!-- System Status -->
+
+                    <div class="col-md-6 text-md-end text-center mt-3 mt-md-0">
+
+                        <small>
+
+                            <i class="fas fa-circle"
+                               style="font-size: 8px;"></i>
+
+                            System Running
+
+                        </small>
+
+                        <br>
+
+                        <small>
+                            Powered by Random Forest & Flask
+                        </small>
+
+                    </div>
+
+                </div>
+
+
+                <hr class="my-3">
+
+
+                <div class="text-center">
+
+                    <small>
+                        © 2026 AI Threat Detection System.
+                        All rights reserved.
+                    </small>
+
+                </div>
+
+            </div>
+
+        </footer>
+
     </div>
 
-</div>
 
-<h4 class="text-center mb-4">
+    <!-- =========================
+         CHART.JS
+    ========================== -->
 
-Attack Distribution
+    <script>
 
-</h4>
+        document.addEventListener("DOMContentLoaded", function () {
 
-<div style="max-width:500px; margin:auto;">
+            const chartCanvas = document.getElementById("threatChart");
 
-<canvas id="attackChart"></canvas>
-
-</div>
-
-</div>
-
-<div class="mt-5">
-
-<h4 class="text-center mt-5 mb-4">
-
-📋 Prediction Summary
-
-</h4>
-
-<div class="table-responsive shadow rounded">
-
-    {{ prediction_summary|safe }}
-
-</div>
-
-</div>
-
-<div class="text-center mt-4">
-
-<a
-href="/download-report"
-class="btn btn-success btn-lg">
-
-📥 Download Prediction Report
-
-</a>
-
-</div>
-
-{% endif %}
-
-</div>
-
-</div>
-
-</div>
-
-<footer>
-
-© 2026 AI-Based Network Threat Detection System
-
-</footer>
-
-{% if prediction_summary %}
-
-<script>
-
-const labels = {{ chart_labels | tojson }};
-const values = {{ chart_values | tojson }};
-
-const ctx = document.getElementById("attackChart");
-
-new Chart(ctx, {
-
-    type: "pie",
-
-    data: {
-
-        labels: labels,
-
-        datasets: [{
-
-            label: "Attack Distribution",
-
-            data: values,
-
-            backgroundColor: [
-                "#0d6efd",
-                "#198754",
-                "#ffc107",
-                "#dc3545",
-                "#6f42c1",
-                "#20c997",
-                "#fd7e14",
-                "#6610f2",
-                "#0dcaf0",
-                "#6c757d"
-            ],
-
-            borderWidth: 1
-
-        }]
-
-    },
-
-    options: {
-
-        responsive: true,
-
-        plugins: {
-
-            legend: {
-
-                position: "bottom"
-
+            if (!chartCanvas) {
+                return;
             }
 
-        }
+            const labels = {{ chart_labels | tojson }};
+            const values = {{ chart_values | tojson }};
 
-    }
+            new Chart(chartCanvas, {
 
-});
+                type: "pie",
 
-</script>
+                data: {
+                    labels: labels,
 
-{% endif %}
+                    datasets: [{
+                        data: values,
+                        borderWidth: 2,
+                        borderColor: "#ffffff"
+                    }]
+                },
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/js/bootstrap.bundle.min.js"></script>
+                options: {
+                    responsive: true,
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+                    plugins: {
+                        legend: {
+                            position: "bottom"
+                        }
+                    }
+                }
 
-{% if chart_labels %}
+            });
 
-<script>
+        });
 
-const ctx = document.getElementById("attackChart");
+    </script>
 
-new Chart(ctx,{
 
-    type:"pie",
+    <!-- Bootstrap JS -->
 
-    data:{
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-        labels:{{ chart_labels|tojson }},
-
-        datasets:[{
-
-            data:{{ chart_values|tojson }},
-
-            backgroundColor:[
-
-                "#198754",
-                "#dc3545",
-                "#ffc107",
-                "#0dcaf0",
-                "#6f42c1",
-                "#fd7e14",
-                "#20c997",
-                "#6610f2"
-
-            ]
-
-        }]
-
-    },
-
-    options:{
-
-        responsive:true,
-
-        plugins:{
-
-            legend:{
-
-                position:"bottom"
-
-            }
-
-        }
-
-    }
-
-});
-
-</script>
-
-{% endif %}
 
 </body>
 
 </html>
+    
