@@ -66,17 +66,19 @@
         .stat-card {
 
             border: none;
-            border-radius: 15px;
+            border-radius: 16px;
             padding: 25px;
             color: white;
-            transition: 0.3s;
-
+            height: 100%;
+            transition: all 0.25s ease;
+            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
         }
 
 
         .stat-card:hover {
 
             transform: translateY(-5px);
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.2);
 
         }
 
@@ -114,7 +116,8 @@
 
             font-size: 35px;
             font-weight: bold;
-
+            line-height: 1.2;
+            margin-top: 8px;
         }
 
 
@@ -132,21 +135,49 @@
         }
 
 
+        /* =========================
+        DOWNLOAD BUTTON
+        ========================= */
+
         .btn-custom {
 
-            background:#2563eb;
-            color:white;
-            border-radius:10px;
-            padding:12px 25px;
-            border:none;
+            display: inline-flex;
+
+            align-items: center;
+
+            justify-content: center;
+
+            gap: 8px;
+
+            background: #2563eb;
+
+            color: white;
+
+            border-radius: 10px;
+
+            padding: 12px 25px;
+
+            border: none;
+
+            font-weight: 600;
+
+            text-decoration: none;
+
+            transition: all 0.25s ease;
+
+            box-shadow: 0 5px 15px rgba(37, 99, 235, 0.25);
 
         }
 
-
         .btn-custom:hover {
 
-            background:#1d4ed8;
-            color:white;
+            background: #1d4ed8;
+
+            color: white;
+
+            transform: translateY(-2px);
+
+            box-shadow: 0 8px 20px rgba(37, 99, 235, 0.3);
 
         }
 
@@ -163,36 +194,114 @@
             box-shadow:0 5px 20px rgba(0,0,0,0.08);
 
         }
+        /* =========================
+        PREDICTION SUMMARY TABLE
+        ========================= */
 
+        .table-container table {
 
-
-        table {
-
-            border-radius:10px;
-            overflow:hidden;
+            width: 100%;
+            margin-bottom: 0;
+            border-collapse: collapse;
+            text-align: center;
 
         }
 
+
+        .table-container table th {
+
+            background: #0f172a;
+            color: white;
+            font-weight: 600;
+            padding: 14px 12px;
+            text-align: center;
+            vertical-align: middle;
+
+        }
+
+
+        .table-container table td {
+
+            padding: 13px 12px;
+            text-align: center;
+            vertical-align: middle;
+            border-bottom: 1px solid #e5e7eb;
+
+        }
+
+
+        .table-container table tbody tr:hover {
+
+            background: #f8fafc;
+
+        }
+
+
+        /* Column alignment */
+
+        .table-container table th:first-child,
+        .table-container table td:first-child {
+
+            width: 10%;
+            text-align: center;
+
+        }
+
+
+        .table-container table th:nth-child(2),
+        .table-container table td:nth-child(2) {
+
+            width: 35%;
+            text-align: left;
+
+        }
+
+
+        .table-container table th:nth-child(3),
+        .table-container table td:nth-child(3) {
+
+            width: 25%;
+            text-align: center;
+
+        }
+
+
+        .table-container table th:nth-child(4),
+        .table-container table td:nth-child(4) {
+
+            width: 30%;
+            text-align: center;
+
+        }
+            
 
 
 
         /* Chart */
 
         .chart-container {
-
-            background:white;
+            position: relative;
+            background: #ffffff;
             padding:30px;
-            border-radius:15px;
-            box-shadow:0 5px 20px rgba(0,0,0,0.08);
-
+            border-radius:16px;
+            border: 1px solid #e5e7eb;
+            box-shadow:0 8px 25px rgba(15, 23, 42, 0.08);
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
         }
 
+        /* =========================
+        THREAT DISTRIBUTION CHART
+        ========================= */
 
         #threatChart {
-
-            max-height:350px;
-
+            width: 100% !important;
+            height: 100% !important;
         }
+        
 
 
 
@@ -226,6 +335,82 @@
                 font-size:28px;
 
             }
+
+        }
+
+
+        /* =========================
+        MOST COMMON DETECTION
+        ========================= */
+
+        .alert-warning {
+
+            border: none;
+
+            border-radius: 12px;
+
+            padding: 16px 20px;
+
+            background: #fff7ed;
+
+            color: #9a3412;
+
+            box-shadow: 0 5px 15px rgba(15, 23, 42, 0.06);
+
+        }
+
+        .alert-warning strong {
+
+            color: #7c2d12;
+
+        }
+
+
+        /* =========================
+        FOOTER
+        ========================= */
+
+        footer {
+
+            margin-top: 40px;
+
+            padding: 25px 0 15px;
+
+            background: #0f172a;
+
+            color: #cbd5e1;
+
+        }
+
+        footer p {
+
+            color: #f8fafc;
+
+        }
+
+        footer strong {
+
+            color: #ffffff;
+
+        }
+
+        footer small {
+
+            color: #94a3b8;
+
+        }
+
+        footer hr {
+
+            border-color: #334155;
+
+            opacity: 0.6;
+
+        }
+
+        footer .fa-circle {
+
+            color: #22c55e;
 
         }
 
@@ -686,7 +871,7 @@
         </div>
 
         {% endif %}
-       
+
             </a>
 
         </div>
@@ -784,6 +969,7 @@
             const labels = {{ chart_labels | tojson }};
             const values = {{ chart_values | tojson }};
 
+
             new Chart(chartCanvas, {
 
                 type: "pie",
@@ -793,16 +979,23 @@
 
                     datasets: [{
                         data: values,
-                        borderWidth: 2,
-                        borderColor: "#ffffff"
-                    }]
-                },
+
+                        backgroundColor: [
+                            "#22c55e"
+                        ],
+
+                        borderColor: "#ffffff",
+                        borderWidth: 3    
+                }]
+            },
 
                 options: {
                     responsive: true,
+                    maintainAspectRatio: false,
 
                     plugins: {
                         legend: {
+                            display: true,
                             position: "bottom"
                         }
                     }
@@ -822,5 +1015,5 @@
 
 </body>
 
-</html>
+</html>     
     
