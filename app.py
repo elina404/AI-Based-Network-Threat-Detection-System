@@ -178,14 +178,14 @@ def predict():
 
                 })
 
-                REPORT_FILE = "prediction_report.csv"
+                REPORT_FILE = os.path.join(
+                "reports",
+                "prediction_report.csv"
+             )
 
                 result_df.to_csv(
-
                     REPORT_FILE,
-
                     index=False
-
                 )
 
                 print("\nPrediction Report Saved Successfully!")
@@ -295,16 +295,19 @@ def predict():
 @app.route("/download-report")
 def download_report():
 
-    report = "prediction_report.csv"
-
+    report = os.path.join(
+        "reports",
+        "prediction_report.csv"
+    )
     if os.path.exists(report):
+
         return send_file(
             report,
             as_attachment=True,
             download_name="prediction_report.csv"
         )
 
-    return "No prediction report found."
+    return "Prediction report not found.", 404
 
 
 # =====================================================
