@@ -3,6 +3,8 @@ from flask import Flask, render_template, request, send_file
 import pandas as pd
 import joblib
 import os
+import glob
+from datetime import datetime
 
 # =====================================================
 # Flask App
@@ -178,9 +180,11 @@ def predict():
 
                 })
 
+                timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
                 REPORT_FILE = os.path.join(
                 "reports",
-                "prediction_report.csv"
+                f"prediction_report_{timestamp}.csv"
              )
 
                 result_df.to_csv(
@@ -292,23 +296,211 @@ def predict():
 # Download Prediction Report
 # =====================================================
 
+
 @app.route("/download-report")
 def download_report():
 
-    report = os.path.join(
-        "reports",
-        "prediction_report.csv"
-    )
-    if os.path.exists(report):
+        filename = request.args.get("file")
+
+        if filename:
+
+            # Security: only allow prediction report files
+            if not filename.startswith("prediction_report_"):
+                return "Invalid report.", 400
+
+            report = os.path.join(
+                "reports",
+                filename
+            )
+
+            if not os.path.isfile(report):
+                return "Prediction report not found.", 404
+
+            return send_file(
+                report,
+                as_attachment=True
+            )
+
+        # If no specific file is requested,
+        # download the newest prediction report
+
+        report_files = glob.glob(
+            os.path.join(
+                "reports",
+                "prediction_report_*.csv"
+            )
+        )
+
+        if not report_files:
+            return "Prediction report not found.", 404
+
+        report = max(
+            report_files,
+            key=os.path.getmtime
+        )
 
         return send_file(
             report,
-            as_attachment=True,
-            download_name="prediction_report.csv"
+            as_attachment=True
         )
 
-    return "Prediction report not found.", 404
 
+# =====================================================
+# Prediction History
+# =====================================================
+
+@app.route("/history")
+def history():
+
+        report_files = glob.glob(
+            os.path.join(
+                "reports",
+                "prediction_report_*.csv"
+            )
+        )
+
+        history_data = []
+
+        total_reports = len(report_files)
+
+        latest_report = "N/A"
+
+        if report_files:
+
+            latest_report_file = max(
+                report_files,
+                key=os.path.getmtime
+            )
+
+            latest_report = datetime.fromtimestamp(
+                os.path.getmtime(latest_report_file)
+            ).strftime("%d %b %Y, %I:%M %p")
+
+
+        for report in sorted(
+            report_files,
+            key=os.path.getmtime,
+            reverse=True
+        ):
+
+            filename = os.path.basename(report)
+
+            timestamp = os.path.getmtime(report)
+
+            date = datetime.fromtimestamp(
+                timestamp
+            ).strftime("%d %b %Y, %I:%M %p")
+
+
+
+            # Read report statistics
+
+            try:
+
+                report_df = pd.read_csv(report)
+
+                record_count = len(report_df)
+
+                benign_count = (
+                    report_df["Prediction"]
+                    .astype(str)
+                    .str.upper()
+                    .eq("BENIGN")
+                    .sum()
+                )
+
+                attack_count = record_count - benign_count
+
+                if attack_count > 0:
+
+                    threat_status = "THREATS DETECTED"
+
+                else:
+
+                    threat_status = "SAFE"
+
+            except Exception:
+
+                record_count = 0
+
+                benign_count = 0
+
+                attack_count = 0
+
+                threat_status = "N/A"
+
+
+            history_data.append({
+
+                "date": date,
+
+                "filename": filename,
+
+                "record_count": record_count,
+
+                "benign_count": int(benign_count),
+
+                "attack_count": int(attack_count),
+
+                "threat_status": threat_status,
+
+                "download_url":
+                    "/download-report?file=" + filename,
+
+                "view_url":
+                    "/view-report?file=" + filename
+
+            })
+
+
+        return render_template(
+            "history.html",
+            history=history_data,
+            total_reports=total_reports,
+            latest_report=latest_report
+        )
+
+# =====================================================
+# View Historical Prediction Report
+# =====================================================
+
+@app.route("/view-report")
+def view_report():
+
+    filename = request.args.get("file")
+
+    if not filename:
+        return "Report file not specified.", 400
+
+    # Security: only allow prediction report files
+    if not filename.startswith("prediction_report_"):
+        return "Invalid report.", 400
+
+    report = os.path.join(
+        "reports",
+        filename
+    )
+
+    if not os.path.isfile(report):
+        return "Prediction report not found.", 404
+
+    try:
+
+        report_df = pd.read_csv(report)
+
+        records = report_df.to_dict(
+            orient="records"
+        )
+
+    except Exception as e:
+
+        return f"Unable to read report: {str(e)}", 500
+
+    return render_template(
+        "view_report.html",
+        filename=filename,
+        records=records
+    )
 
 # =====================================================
 # Run Flask Application
