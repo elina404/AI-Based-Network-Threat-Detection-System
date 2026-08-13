@@ -96,6 +96,24 @@ def predict():
                 print(df.columns.tolist())
 
                 # ==========================================
+                # Dataset Information
+                # ==========================================
+
+                print("\n========== Dataset Information ==========")
+
+                print("Rows       :", df.shape[0])
+                print("Columns    :", df.shape[1])
+
+                print("\nFirst 5 Records:")
+                print(df.head())
+
+                print("\nDataset Data Types:")
+                print(df.dtypes)
+
+                print("\nMissing Values:")
+                print(df.isnull().sum().sum())
+
+                # ==========================================
                 # Dataset Validation
                 # ==========================================
 
@@ -120,7 +138,18 @@ def predict():
 
                     df = df.drop(columns=["Label"])
 
+
+
+                # ==========================================
+                # Arrange Features in Expected Order
+                # ==========================================
+
+                df = df[EXPECTED_COLUMNS]
+
                 print(f"\nFeatures Used : {df.shape[1]}")
+
+                print("\nFeature Order Verified Successfully!")
+
 
                 # ==========================================
                 # AI Prediction

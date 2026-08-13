@@ -1,5 +1,7 @@
-from pathlib import Path
+print("=== MODEL EVALUATION STARTED ===")
+
 import joblib
+from pathlib import Path
 
 from sklearn.metrics import (
     accuracy_score,
@@ -7,101 +9,206 @@ from sklearn.metrics import (
     recall_score,
     f1_score,
     classification_report,
-    confusion_matrix,
+    confusion_matrix
 )
 
-print("Loading trained model...")
 
-# Load trained model
-model = joblib.load("dataset/models/random_forest_model.pkl")
+# ==========================================
+# Step 1: Load trained model
+# ==========================================
 
-print("Loading testing dataset...")
+print("\nLoading trained model...")
 
-# Load testing data
-X_test = joblib.load("dataset/processed/X_test.pkl")
-y_test = joblib.load("dataset/processed/y_test.pkl")
+model = joblib.load(
+    "dataset/models/random_forest_model.pkl"
+)
 
-print("Making predictions...")
+print("Model loaded successfully!")
 
-# Predict
+
+# ==========================================
+# Step 2: Load label encoder
+# ==========================================
+
+print("\nLoading label encoder...")
+
+label_encoder = joblib.load(
+    "dataset/models/label_encoder.pkl"
+)
+
+print("Label encoder loaded successfully!")
+
+
+# ==========================================
+# Step 3: Load testing dataset
+# ==========================================
+
+print("\nLoading testing dataset...")
+
+X_test = joblib.load(
+    "dataset/processed/X_test.pkl"
+)
+
+y_test = joblib.load(
+    "dataset/processed/y_test.pkl"
+)
+
+print("Testing samples :", X_test.shape)
+print("Testing labels  :", y_test.shape)
+
+
+# ==========================================
+# Step 4: Make predictions
+# ==========================================
+
+print("\nGenerating predictions...")
+
 y_pred = model.predict(X_test)
 
-# Calculate evaluation metrics
-accuracy = accuracy_score(y_test, y_pred)
+print("Predictions completed successfully!")
+
+
+# ==========================================
+# Step 5: Convert encoded labels to names
+# ==========================================
+
+y_test_names = label_encoder.inverse_transform(
+    y_test
+)
+
+y_pred_names = label_encoder.inverse_transform(
+    y_pred
+)
+
+
+# ==========================================
+# Step 6: Calculate evaluation metrics
+# ==========================================
+
+accuracy = accuracy_score(
+    y_test_names,
+    y_pred_names
+)
 
 precision = precision_score(
-    y_test,
-    y_pred,
+    y_test_names,
+    y_pred_names,
     average="weighted",
     zero_division=0
 )
 
 recall = recall_score(
-    y_test,
-    y_pred,
+    y_test_names,
+    y_pred_names,
     average="weighted",
     zero_division=0
 )
 
 f1 = f1_score(
-    y_test,
-    y_pred,
+    y_test_names,
+    y_pred_names,
     average="weighted",
     zero_division=0
 )
 
-# Display evaluation metrics
-print("\n==============================")
-print("Model Evaluation")
-print("==============================")
 
-print(f"Accuracy : {accuracy:.4f}")
-print(f"Precision: {precision:.4f}")
-print(f"Recall   : {recall:.4f}")
-print(f"F1 Score : {f1:.4f}")
+# ==========================================
+# Step 7: Display overall performance
+# ==========================================
 
-# Create reports folder
-Path("reports").mkdir(parents=True, exist_ok=True)
+print("\n========== MODEL PERFORMANCE ==========")
 
-# Save evaluation metrics
-with open("reports/evaluation.txt", "w") as file:
-    file.write("AI-Based Network Threat Detection System\n")
-    file.write("Random Forest Evaluation Results\n")
-    file.write("=" * 40 + "\n\n")
-    file.write(f"Accuracy : {accuracy:.4f}\n")
-    file.write(f"Precision: {precision:.4f}\n")
-    file.write(f"Recall   : {recall:.4f}\n")
-    file.write(f"F1 Score : {f1:.4f}\n")
+print(f"Accuracy  : {accuracy:.4f}")
+print(f"Precision : {precision:.4f}")
+print(f"Recall    : {recall:.4f}")
+print(f"F1 Score  : {f1:.4f}")
 
-# Generate classification report
+print("=======================================")
+
+
+# ==========================================
+# Step 8: Classification report
+# ==========================================
+
+print("\n========== CLASSIFICATION REPORT ==========")
+
 report = classification_report(
-    y_test,
-    y_pred,
+    y_test_names,
+    y_pred_names,
     zero_division=0
 )
 
-print("\n==============================")
-print("Classification Report")
-print("==============================")
 print(report)
 
+
+# ==========================================
+# Step 9: Confusion matrix
+# ==========================================
+
+print("\n========== CONFUSION MATRIX ==========")
+
+matrix = confusion_matrix(
+    y_test_names,
+    y_pred_names,
+    labels=label_encoder.classes_
+)
+
+print(matrix)
+
+
+# ==========================================
+# Step 10: Save evaluation results
+# ==========================================
+
+Path("reports").mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+
 # Save classification report
-with open("reports/classification_report.txt", "w") as file:
+
+with open(
+    "reports/classification_report.txt",
+    "w",
+    encoding="utf-8"
+) as file:
+
+    file.write("MODEL PERFORMANCE\n")
+    file.write("=================\n\n")
+
+    file.write(f"Accuracy  : {accuracy:.4f}\n")
+    file.write(f"Precision : {precision:.4f}\n")
+    file.write(f"Recall    : {recall:.4f}\n")
+    file.write(f"F1 Score  : {f1:.4f}\n\n")
+
+    file.write("CLASSIFICATION REPORT\n")
+    file.write("=====================\n\n")
+
     file.write(report)
 
-# Generate confusion matrix
-cm = confusion_matrix(y_test, y_pred)
-
-print("\n==============================")
-print("Confusion Matrix")
-print("==============================")
-print(cm)
 
 # Save confusion matrix
-with open("reports/confusion_matrix.txt", "w") as file:
-    file.write(str(cm))
 
-print("\n=========================================")
-print("Evaluation reports saved successfully!")
-print("Location: reports/")
-print("=========================================")
+with open(
+    "reports/confusion_matrix.txt",
+    "w",
+    encoding="utf-8"
+) as file:
+
+    file.write(
+        "CONFUSION MATRIX\n"
+    )
+
+    file.write(
+        "================\n\n"
+    )
+
+    file.write(
+        matrix.__str__()
+    )
+
+
+print("\nEvaluation reports saved successfully!")
+
+print("\n=== MODEL EVALUATION COMPLETED ===")
