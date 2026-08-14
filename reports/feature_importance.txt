@@ -1,0 +1,85 @@
+==============================================
+       RANDOM FOREST FEATURE IMPORTANCE
+==============================================
+
+Total features: 77
+
+========== ALL FEATURES ==========
+
+ 1 | Bwd Packet Length Std               | 0.062435
+ 2 | Bwd Packet Length Mean              | 0.060785
+ 3 | Packet Length Variance              | 0.052322
+ 4 | Avg Bwd Segment Size                | 0.052093
+ 5 | Bwd Packet Length Max               | 0.046198
+ 6 | Packet Length Std                   | 0.042569
+ 7 | Bwd Packets Length Total            | 0.042378
+ 8 | Fwd IAT Std                         | 0.035160
+ 9 | Subflow Bwd Bytes                   | 0.034744
+10 | Avg Packet Size                     | 0.029656
+11 | Packet Length Max                   | 0.029201
+12 | Subflow Fwd Bytes                   | 0.028561
+13 | Fwd Packets Length Total            | 0.026231
+14 | Packet Length Mean                  | 0.024324
+15 | Fwd Packet Length Max               | 0.022799
+16 | Avg Fwd Segment Size                | 0.021469
+17 | Bwd Header Length                   | 0.021274
+18 | Fwd Header Length                   | 0.021247
+19 | Init Bwd Win Bytes                  | 0.020657
+20 | Flow Packets/s                      | 0.017988
+21 | Fwd IAT Max                         | 0.017763
+22 | Flow IAT Max                        | 0.017034
+23 | Bwd Packets/s                       | 0.016760
+24 | Fwd Act Data Packets                | 0.016391
+25 | Fwd Packet Length Std               | 0.015756
+26 | Total Fwd Packets                   | 0.014883
+27 | Fwd Packet Length Mean              | 0.014451
+28 | Subflow Fwd Packets                 | 0.013448
+29 | Fwd IAT Total                       | 0.013324
+30 | Init Fwd Win Bytes                  | 0.013153
+31 | Flow IAT Std                        | 0.013057
+32 | Idle Mean                           | 0.012656
+33 | Fwd IAT Mean                        | 0.011584
+34 | Idle Min                            | 0.011180
+35 | Total Backward Packets              | 0.011139
+36 | Subflow Bwd Packets                 | 0.011015
+37 | Idle Max                            | 0.010087
+38 | Fwd IAT Min                         | 0.006417
+39 | Flow Duration                       | 0.006370
+40 | Flow Bytes/s                        | 0.005537
+41 | Fwd Packets/s                       | 0.005084
+42 | Flow IAT Mean                       | 0.005068
+43 | FIN Flag Count                      | 0.004410
+44 | Flow IAT Min                        | 0.003896
+45 | Packet Length Min                   | 0.003610
+46 | Bwd IAT Total                       | 0.003358
+47 | Fwd Seg Size Min                    | 0.003308
+48 | Active Max                          | 0.003217
+49 | Fwd Packet Length Min               | 0.002958
+50 | Active Min                          | 0.002619
+51 | Bwd IAT Std                         | 0.002425
+52 | Bwd IAT Max                         | 0.002347
+53 | Bwd IAT Mean                        | 0.001998
+54 | ACK Flag Count                      | 0.001961
+55 | Bwd IAT Min                         | 0.001589
+56 | Active Mean                         | 0.001521
+57 | Bwd Packet Length Min               | 0.001455
+58 | PSH Flag Count                      | 0.001135
+59 | SYN Flag Count                      | 0.000741
+60 | Active Std                          | 0.000720
+61 | URG Flag Count                      | 0.000660
+62 | Idle Std                            | 0.000619
+63 | Fwd PSH Flags                       | 0.000512
+64 | Down/Up Ratio                       | 0.000471
+65 | Protocol                            | 0.000217
+66 | CWE Flag Count                      | 0.000000
+67 | Fwd URG Flags                       | 0.000000
+68 | Bwd PSH Flags                       | 0.000000
+69 | Bwd URG Flags                       | 0.000000
+70 | Bwd Avg Bulk Rate                   | 0.000000
+71 | Bwd Avg Packets/Bulk                | 0.000000
+72 | Bwd Avg Bytes/Bulk                  | 0.000000
+73 | Fwd Avg Bulk Rate                   | 0.000000
+74 | Fwd Avg Packets/Bulk                | 0.000000
+75 | Fwd Avg Bytes/Bulk                  | 0.000000
+76 | RST Flag Count                      | 0.000000
+77 | ECE Flag Count                      | 0.000000

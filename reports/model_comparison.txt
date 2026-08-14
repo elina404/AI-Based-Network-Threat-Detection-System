@@ -1,0 +1,17 @@
+==============================================
+       ORIGINAL vs BALANCED RANDOM FOREST
+==============================================
+
+Metric                Original       Balanced
+----------------------------------------------
+Accuracy                0.9985         0.9979
+Precision               0.9984         0.9980
+Recall                  0.9985         0.9979
+F1 Score                0.9984         0.9979
+
+========== PERFORMANCE DIFFERENCE ==========
+
+Accuracy difference  : -0.0006
+Precision difference : -0.0004
+Recall difference    : -0.0006
+F1 difference        : -0.0005

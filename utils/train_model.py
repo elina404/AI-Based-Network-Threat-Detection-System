@@ -33,7 +33,8 @@ print("\nTraining Random Forest model...")
 model = RandomForestClassifier(
     n_estimators=100,
     random_state=42,
-    n_jobs=-1
+    n_jobs=-1,
+    class_weight="balanced"
 )
 
 model.fit(
@@ -79,7 +80,7 @@ Path("dataset/models").mkdir(
 
 joblib.dump(
     model,
-    "dataset/models/random_forest_model.pkl"
+    "dataset/models/random_forest_balanced.pkl"
 )
 
 print("\nModel saved successfully!")
