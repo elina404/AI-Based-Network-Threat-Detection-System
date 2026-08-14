@@ -1,0 +1,23 @@
+ROC-AUC ANALYSIS REPORT
+=======================
+
+Macro ROC-AUC    : 0.9852
+Weighted ROC-AUC : 0.9999
+
+Per-Class ROC-AUC
+-----------------
+Benign: 0.9999
+Bot: 0.9929
+DDoS: 1.0000
+DoS GoldenEye: 0.9998
+DoS Hulk: 0.9999
+DoS Slowhttptest: 0.9976
+DoS slowloris: 0.9995
+FTP-Patator: 1.0000
+Heartbleed: 1.0000
+Infiltration: 0.9286
+PortScan: 0.9974
+SSH-Patator: 0.9992
+Web Attack � Brute Force: 0.9965
+Web Attack � Sql Injection: 0.8749
+Web Attack � XSS: 0.9921
