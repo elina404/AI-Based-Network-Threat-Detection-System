@@ -1,0 +1,23 @@
+PRECISION-RECALL ANALYSIS REPORT
+================================
+
+Macro Average Precision    : 0.8725
+Weighted Average Precision : 0.9995
+
+Per-Class Average Precision
+----------------------------
+Benign: 1.0000
+Bot: 0.8502
+DDoS: 0.9999
+DoS GoldenEye: 0.9995
+DoS Hulk: 0.9998
+DoS Slowhttptest: 0.9783
+DoS slowloris: 0.9950
+FTP-Patator: 0.9999
+Heartbleed: 1.0000
+Infiltration: 0.8571
+PortScan: 0.9840
+SSH-Patator: 0.9983
+Web Attack � Brute Force: 0.8079
+Web Attack � Sql Injection: 0.2253
+Web Attack � XSS: 0.3918
