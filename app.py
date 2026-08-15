@@ -5,6 +5,7 @@ import joblib
 import os
 import glob
 from datetime import datetime
+from utils.dashboard_analytics import get_dashboard_analytics
 
 # =====================================================
 # Flask App
@@ -45,6 +46,25 @@ app.config["UPLOAD_FOLDER"] = UPLOAD_FOLDER
 def home():
 
     return render_template("index.html")
+
+
+# =====================================================
+# Dashboard Analytics
+# =====================================================
+
+@app.route("/analytics")
+def analytics():
+
+    dashboard_data = get_dashboard_analytics()
+
+    return render_template(
+        "analytics.html",
+        evaluation=dashboard_data["evaluation"],
+        roc_auc=dashboard_data["roc_auc"],
+        feature_importance=dashboard_data["feature_importance"],
+        latest_prediction=dashboard_data["latest_prediction"]
+    )
+
 
 # =====================================================
 # Prediction Page
