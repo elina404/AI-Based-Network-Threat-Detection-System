@@ -180,8 +180,9 @@
         </div>
 
 
+        
         <!-- =========================
-             Prediction Results
+            Prediction Results
         ========================== -->
 
         <div class="table-responsive">
@@ -189,19 +190,14 @@
             <table class="table table-hover align-middle">
 
                 <thead>
-
                     <tr>
-
                         <th>Row</th>
-
                         <th>Prediction</th>
-
                         <th>Threat Level</th>
-
+                        <th>Confidence</th>
+                        <th>Confidence Status</th>
                     </tr>
-
                 </thead>
-
 
                 <tbody>
 
@@ -209,65 +205,70 @@
 
                     <tr>
 
-
                         <!-- Row Number -->
-
                         <td>
-
                             {{ record["Row"] }}
-
                         </td>
-
 
                         <!-- Prediction -->
-
                         <td>
-
                             {{ record["Prediction"] }}
-
                         </td>
 
-
                         <!-- Threat Level -->
-
                         <td>
 
-                            {% if record["Threat Level"] == "Low" %}
+                            {% if record["Threat Level"] == "High" %}
 
-                                <span class="threat-low">
-
-                                    <i class="fas fa-circle-check"></i>
-
-                                    Low
-
+                                <span class="badge bg-danger">
+                                    🔴 High
                                 </span>
-
 
                             {% elif record["Threat Level"] == "Medium" %}
 
-                                <span class="threat-medium">
-
-                                    <i class="fas fa-triangle-exclamation"></i>
-
-                                    Medium
-
+                                <span class="badge bg-warning text-dark">
+                                    🟡 Medium
                                 </span>
-
 
                             {% else %}
 
-                                <span class="threat-high">
-
-                                    <i class="fas fa-circle-xmark"></i>
-
-                                    High
-
+                                <span class="badge bg-success">
+                                    🟢 Low
                                 </span>
 
                             {% endif %}
 
                         </td>
 
+                        <!-- Confidence -->
+                        <td>
+                            {{ record["Confidence"] }}%
+                        </td>
+
+                        <!-- Confidence Status -->
+                        <td>
+
+                            {% if record["Confidence Status"] == "High" %}
+
+                                <span class="badge bg-success">
+                                    High
+                                </span>
+
+                            {% elif record["Confidence Status"] == "Medium" %}
+
+                                <span class="badge bg-warning text-dark">
+                                    Medium
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-danger">
+                                    Low
+                                </span>
+
+                            {% endif %}
+
+                        </td>
 
                     </tr>
 
@@ -277,7 +278,7 @@
 
             </table>
 
-        </div>
+        </div>    
 
 
     </div>

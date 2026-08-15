@@ -53,20 +53,29 @@ def home():
 @app.route("/predict", methods=["GET", "POST"])
 def predict():
 
+    # Dashboard statistics
+    high_threat_count = 0
+    medium_threat_count = 0
+    low_threat_count = 0
+
+    # Confidence statistics
+    high_confidence_count = 0
+    medium_confidence_count = 0
+    low_confidence_count = 0
+
+    # Review statistics
+    review_required_count = 0
+
+    # Your existing variables below
     prediction_summary = None
-
     total_records = 0
-
     total_attack_types = 0
-
     benign_count = 0
-
     attack_count = 0
-
     most_common_attack = "N/A"
+    
 
     chart_labels = []
-
     chart_values = []
 
     error = None
@@ -157,15 +166,46 @@ def predict():
 
                 predictions = model.predict(df)
 
+                # Get prediction probabilities
+                prediction_probabilities = model.predict_proba(df)
+
+                # Get confidence of the predicted class
+                prediction_confidence = prediction_probabilities.max(axis=1)
+
                 attack_names = label_encoder.inverse_transform(
                     predictions
                 )
 
+                # ==========================================
+                # Prediction Confidence Status
+                # ==========================================
+
+                confidence_status = []
+
+                for confidence in prediction_confidence:
+
+                    if confidence >= 0.90:
+                        confidence_status.append("High")
+
+                    elif confidence >= 0.70:
+                        confidence_status.append("Medium")
+
+                    else:
+                        confidence_status.append("Low")
+
                 print("\nPrediction Completed Successfully!")
 
                 print("\nFirst 10 Predictions:")
-
                 print(attack_names[:10])
+
+                print("\nFirst 10 Confidence Scores:")
+                print(
+                    (prediction_confidence[:10] * 100).round(2),
+                    "%"
+                )
+
+                print("\nFirst 10 Confidence Status:")
+                print(confidence_status[:10])
 
                 # ==========================================
                 # Create Prediction Report
@@ -205,10 +245,18 @@ def predict():
 
                     "Prediction": attack_names,
 
-                    "Threat Level": threat_levels
+                    "Threat Level": threat_levels,
 
-                })
+                    "Confidence": (prediction_confidence * 100).round(2),
 
+                    "Confidence Status": confidence_status,
+
+                    "Review Required": [
+                        "Yes" if confidence < 0.70 else "No"
+                        for confidence in prediction_confidence
+                    ]
+
+                })               
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
                 REPORT_FILE = os.path.join(
@@ -219,6 +267,22 @@ def predict():
                 result_df.to_csv(
                     REPORT_FILE,
                     index=False
+                )
+
+                # ==========================================
+                # Review Required Summary
+                # ==========================================
+
+                review_count = (
+                    result_df["Review Required"] == "Yes"
+                ).sum()
+
+                print("\n========== REVIEW SUMMARY ==========")
+                print("Total Predictions :", len(result_df))
+                print("Review Required   :", review_count)
+                print(
+                    "Auto Accepted     :",
+                    len(result_df) - review_count
                 )
 
                 print("\nPrediction Report Saved Successfully!")
@@ -239,6 +303,7 @@ def predict():
 
                 ]
 
+
                 # ==========================================
                 # Dashboard Statistics
                 # ==========================================
@@ -252,12 +317,82 @@ def predict():
                 attack_count = total_records - benign_count
 
                 if len(summary) > 0:
-
                     most_common_attack = summary.idxmax()
-
                 else:
-
                     most_common_attack = "N/A"
+
+
+                # ==========================================
+                # Threat Level Statistics
+                # ==========================================
+
+                high_threat_count = int(
+                    (result_df["Threat Level"] == "High").sum()
+                )
+
+                medium_threat_count = int(
+                    (result_df["Threat Level"] == "Medium").sum()
+                )
+
+                low_threat_count = int(
+                    (result_df["Threat Level"] == "Low").sum()
+                )
+
+
+                # ==========================================
+                # Confidence Statistics
+                # ==========================================
+
+                high_confidence_count = int(
+                    (result_df["Confidence Status"] == "High").sum()
+                )
+
+                medium_confidence_count = int(
+                    (result_df["Confidence Status"] == "Medium").sum()
+                )
+
+                low_confidence_count = int(
+                    (result_df["Confidence Status"] == "Low").sum()
+                )
+
+
+                # ==========================================
+                # Review Statistics
+                # ==========================================
+
+                review_required_count = int(
+                    (result_df["Review Required"] == "Yes").sum()
+                )
+
+
+                # ==========================================
+                # Print Dashboard Statistics
+                # ==========================================
+
+                print("\n========== DASHBOARD STATISTICS ==========")
+
+                print("Total Records        :", total_records)
+                print("Benign Records       :", benign_count)
+                print("Threats Detected     :", attack_count)
+                print("Attack Types         :", total_attack_types)
+                print("Most Common Attack   :", most_common_attack)
+
+                print("\nThreat Levels:")
+                print("High Threats         :", high_threat_count)
+                print("Medium Threats       :", medium_threat_count)
+                print("Low Threats          :", low_threat_count)
+
+                print("\nConfidence Levels:")
+                print("High Confidence      :", high_confidence_count)
+                print("Medium Confidence    :", medium_confidence_count)
+                print("Low Confidence       :", low_confidence_count)
+
+                print("\nReview:")
+                print("Review Required      :", review_required_count)
+
+                print("==========================================")               
+
+                
 
                 # ==========================================
                 # Chart Data
@@ -308,6 +443,20 @@ def predict():
         attack_count=attack_count,
 
         most_common_attack=most_common_attack,
+
+        high_threat_count=high_threat_count,
+
+        medium_threat_count=medium_threat_count,
+
+        low_threat_count=low_threat_count,
+
+        high_confidence_count=high_confidence_count,
+
+        medium_confidence_count=medium_confidence_count,
+
+        low_confidence_count=low_confidence_count,
+
+        review_required_count=review_required_count,
 
         model_name="Random Forest",
 
