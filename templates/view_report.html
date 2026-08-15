@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 
 <html lang="en">
@@ -41,7 +42,7 @@
 
         .report-container {
 
-            max-width: 1200px;
+            max-width: 1250px;
 
             margin: 40px auto;
 
@@ -83,11 +84,128 @@
         }
 
 
+        /* ==========================
+           Summary Cards
+        =========================== */
+
+        .summary-card {
+
+            border-radius: 12px;
+
+            padding: 20px;
+
+            color: white;
+
+            height: 100%;
+
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+
+        }
+
+
+        .summary-card h3 {
+
+            font-size: 28px;
+
+            font-weight: 700;
+
+            margin: 0;
+
+        }
+
+
+        .summary-card p {
+
+            margin: 5px 0 0;
+
+            font-size: 14px;
+
+        }
+
+
+        .card-total {
+
+            background: #2563eb;
+
+        }
+
+
+        .card-threat {
+
+            background: #dc2626;
+
+        }
+
+
+        .card-high {
+
+            background: #b91c1c;
+
+        }
+
+
+        .card-medium {
+
+            background: #d97706;
+
+        }
+
+
+        .card-low {
+
+            background: #059669;
+
+        }
+
+
+        /* ==========================
+           Search / Filter
+        =========================== */
+
+        .filter-box {
+
+            background: #f8fafc;
+
+            border-radius: 12px;
+
+            padding: 20px;
+
+            margin-bottom: 25px;
+
+            border: 1px solid #e2e8f0;
+
+        }
+
+
+        .filter-label {
+
+            font-weight: 600;
+
+            color: #334155;
+
+            margin-bottom: 6px;
+
+        }
+
+
+        /* ==========================
+           Table
+        =========================== */
+
+        .table {
+
+            margin-bottom: 0;
+
+        }
+
+
         .table th {
 
             background: #2563eb;
 
             color: white;
+
+            white-space: nowrap;
 
         }
 
@@ -99,29 +217,110 @@
         }
 
 
-        .threat-low {
+        .table tbody tr:hover {
 
-            color: #059669;
+            background: #f8fafc;
+
+        }
+
+
+        .prediction-name {
 
             font-weight: 600;
 
         }
 
 
-        .threat-medium {
+        /* ==========================
+           Badges
+        =========================== */
 
-            color: #d97706;
+        .threat-badge {
 
-            font-weight: 600;
+            min-width: 85px;
+
+            display: inline-block;
+
+            text-align: center;
 
         }
 
 
-        .threat-high {
+        /* ==========================
+           Pagination
+        =========================== */
 
-            color: #dc2626;
+        .pagination {
 
-            font-weight: 600;
+            margin-bottom: 0;
+
+        }
+
+
+        .page-info {
+
+            color: #64748b;
+
+            font-size: 14px;
+
+        }
+
+
+        /* ==========================
+           Empty State
+        =========================== */
+
+        .empty-state {
+
+            text-align: center;
+
+            padding: 50px 20px;
+
+            color: #64748b;
+
+        }
+
+
+        .empty-state i {
+
+            font-size: 45px;
+
+            margin-bottom: 15px;
+
+        }
+
+
+        /* ==========================
+           Responsive
+        =========================== */
+
+        @media (max-width: 768px) {
+
+            .report-container {
+
+                margin: 20px auto;
+
+                padding: 0 10px;
+
+            }
+
+
+            .report-card {
+
+                padding: 20px;
+
+            }
+
+
+            .report-header {
+
+                flex-direction: column;
+
+                align-items: flex-start !important;
+
+                gap: 15px;
+
+            }
 
         }
 
@@ -143,7 +342,7 @@
              Report Header
         ========================== -->
 
-        <div class="d-flex justify-content-between
+        <div class="report-header d-flex justify-content-between
                     align-items-center mb-4">
 
             <div>
@@ -166,23 +365,340 @@
             </div>
 
 
-            <a
-                href="/history"
-                class="btn btn-outline-primary"
-            >
+            <div class="d-flex gap-2">
 
-                <i class="fas fa-arrow-left"></i>
+                <a
+                    href="/history"
+                    class="btn btn-outline-primary"
+                >
 
-                Back to History
+                    <i class="fas fa-arrow-left"></i>
 
-            </a>
+                    Back to History
+
+                </a>
+
+
+                <a
+                    href="/download-report?file={{ filename }}"
+                    class="btn btn-primary"
+                >
+
+                    <i class="fas fa-download"></i>
+
+                    Download
+
+                </a>
+
+            </div>
 
         </div>
 
 
-        
         <!-- =========================
-            Prediction Results
+             Summary Cards
+        ========================== -->
+
+        <div class="row g-3 mb-4">
+
+
+            <!-- Total -->
+
+            <div class="col-6 col-md-4 col-lg">
+
+                <div class="summary-card card-total">
+
+                    <h3 id="totalRecords">
+
+                        0
+
+                    </h3>
+
+                    <p>
+
+                        <i class="fas fa-database"></i>
+
+                        Total Records
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Threats -->
+
+            <div class="col-6 col-md-4 col-lg">
+
+                <div class="summary-card card-threat">
+
+                    <h3 id="threatRecords">
+
+                        0
+
+                    </h3>
+
+                    <p>
+
+                        <i class="fas fa-shield-virus"></i>
+
+                        Threats Detected
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- High -->
+
+            <div class="col-6 col-md-4 col-lg">
+
+                <div class="summary-card card-high">
+
+                    <h3 id="highThreats">
+
+                        0
+
+                    </h3>
+
+                    <p>
+
+                        <i class="fas fa-circle-exclamation"></i>
+
+                        High Threats
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Medium -->
+
+            <div class="col-6 col-md-4 col-lg">
+
+                <div class="summary-card card-medium">
+
+                    <h3 id="mediumThreats">
+
+                        0
+
+                    </h3>
+
+                    <p>
+
+                        <i class="fas fa-triangle-exclamation"></i>
+
+                        Medium Threats
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Low -->
+
+            <div class="col-6 col-md-4 col-lg">
+
+                <div class="summary-card card-low">
+
+                    <h3 id="lowThreats">
+
+                        0
+
+                    </h3>
+
+                    <p>
+
+                        <i class="fas fa-circle-check"></i>
+
+                        Low Threats
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+        </div>
+
+
+        <!-- =========================
+             Search & Filter
+        ========================== -->
+
+        <div class="filter-box">
+
+
+            <div class="row g-3">
+
+
+                <!-- Search -->
+
+                <div class="col-md-7">
+
+                    <label class="filter-label">
+
+                        <i class="fas fa-search"></i>
+
+                        Search Prediction
+
+                    </label>
+
+
+                    <input
+                        type="text"
+                        id="searchInput"
+                        class="form-control"
+                        placeholder="Search attack type..."
+                    >
+
+                </div>
+
+
+                <!-- Threat Filter -->
+
+                <div class="col-md-3">
+
+                    <label class="filter-label">
+
+                        <i class="fas fa-filter"></i>
+
+                        Threat Level
+
+                    </label>
+
+
+                    <select
+                        id="threatFilter"
+                        class="form-select"
+                    >
+
+                        <option value="All">
+
+                            All Threat Levels
+
+                        </option>
+
+                        <option value="High">
+
+                            High
+
+                        </option>
+
+                        <option value="Medium">
+
+                            Medium
+
+                        </option>
+
+                        <option value="Low">
+
+                            Low
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Page Size -->
+
+                <div class="col-md-2">
+
+                    <label class="filter-label">
+
+                        Rows
+
+                    </label>
+
+
+                    <select
+                        id="pageSize"
+                        class="form-select"
+                    >
+
+                        <option value="10">
+
+                            10
+
+                        </option>
+
+                        <option value="20" selected>
+
+                            20
+
+                        </option>
+
+                        <option value="50">
+
+                            50
+
+                        </option>
+
+                        <option value="100">
+
+                            100
+
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+            </div>
+
+        </div>
+
+
+        <!-- =========================
+             Results Information
+        ========================== -->
+
+        <div class="d-flex justify-content-between
+                    align-items-center mb-3">
+
+            <div class="page-info">
+
+                Showing
+
+                <strong id="showingStart">0</strong>
+
+                -
+
+                <strong id="showingEnd">0</strong>
+
+                of
+
+                <strong id="filteredCount">0</strong>
+
+                records
+
+            </div>
+
+
+            <div class="page-info">
+
+                Page
+
+                <strong id="currentPageDisplay">1</strong>
+
+            </div>
+
+        </div>
+
+
+        <!-- =========================
+             Prediction Results
         ========================== -->
 
         <div class="table-responsive">
@@ -190,80 +706,130 @@
             <table class="table table-hover align-middle">
 
                 <thead>
+
                     <tr>
+
                         <th>Row</th>
+
                         <th>Prediction</th>
+
                         <th>Threat Level</th>
+
                         <th>Confidence</th>
+
                         <th>Confidence Status</th>
+
                     </tr>
+
                 </thead>
 
-                <tbody>
+
+                <tbody id="reportTableBody">
 
                     {% for record in records %}
 
-                    <tr>
+                    <tr
+                        class="report-row"
+                        data-prediction="{{ record['Prediction'] }}"
+                        data-threat="{{ record['Threat Level'] }}"
+                    >
 
-                        <!-- Row Number -->
+                        <!-- Row -->
+
                         <td>
+
                             {{ record["Row"] }}
+
                         </td>
+
 
                         <!-- Prediction -->
-                        <td>
+
+                        <td class="prediction-name">
+
                             {{ record["Prediction"] }}
+
                         </td>
 
+
                         <!-- Threat Level -->
+
                         <td>
 
                             {% if record["Threat Level"] == "High" %}
 
-                                <span class="badge bg-danger">
-                                    🔴 High
+                                <span class="badge bg-danger threat-badge">
+
+                                    <i class="fas fa-circle-exclamation"></i>
+
+                                    High
+
                                 </span>
+
 
                             {% elif record["Threat Level"] == "Medium" %}
 
-                                <span class="badge bg-warning text-dark">
-                                    🟡 Medium
+                                <span class="badge bg-warning text-dark threat-badge">
+
+                                    <i class="fas fa-triangle-exclamation"></i>
+
+                                    Medium
+
                                 </span>
+
 
                             {% else %}
 
-                                <span class="badge bg-success">
-                                    🟢 Low
+                                <span class="badge bg-success threat-badge">
+
+                                    <i class="fas fa-circle-check"></i>
+
+                                    Low
+
                                 </span>
 
                             {% endif %}
 
                         </td>
 
+
                         <!-- Confidence -->
+
                         <td>
+
                             {{ record["Confidence"] }}%
+
                         </td>
 
+
                         <!-- Confidence Status -->
+
                         <td>
 
                             {% if record["Confidence Status"] == "High" %}
 
                                 <span class="badge bg-success">
+
                                     High
+
                                 </span>
+
 
                             {% elif record["Confidence Status"] == "Medium" %}
 
                                 <span class="badge bg-warning text-dark">
+
                                     Medium
+
                                 </span>
+
 
                             {% else %}
 
                                 <span class="badge bg-danger">
+
                                     Low
+
                                 </span>
 
                             {% endif %}
@@ -274,11 +840,69 @@
 
                     {% endfor %}
 
+
+                    <!-- Empty Search Result -->
+
+                    <tr id="noResultsRow" style="display: none;">
+
+                        <td colspan="5">
+
+                            <div class="empty-state">
+
+                                <i class="fas fa-search"></i>
+
+                                <h5>No matching records found</h5>
+
+                                <p>
+
+                                    Try changing your search or threat-level filter.
+
+                                </p>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
                 </tbody>
 
             </table>
 
-        </div>    
+        </div>
+
+
+        <!-- =========================
+             Pagination
+        ========================== -->
+
+        <div class="d-flex justify-content-between
+                    align-items-center mt-4">
+
+
+            <div class="page-info">
+
+                <span id="totalPagesText">
+
+                    1 page
+
+                </span>
+
+            </div>
+
+
+            <nav>
+
+                <ul
+                    class="pagination"
+                    id="pagination"
+                >
+
+                </ul>
+
+            </nav>
+
+        </div>
 
 
     </div>
@@ -286,6 +910,512 @@
 </div>
 
 
+<!-- =========================
+     JavaScript
+========================== -->
+
+<script>
+
+    // ==========================================
+    // Variables
+    // ==========================================
+
+    const rows = Array.from(
+        document.querySelectorAll(".report-row")
+    );
+
+    const searchInput =
+        document.getElementById("searchInput");
+
+    const threatFilter =
+        document.getElementById("threatFilter");
+
+    const pageSizeSelect =
+        document.getElementById("pageSize");
+
+    const pagination =
+        document.getElementById("pagination");
+
+    const noResultsRow =
+        document.getElementById("noResultsRow");
+
+
+    let currentPage = 1;
+
+    let pageSize =
+        parseInt(pageSizeSelect.value);
+
+
+    // ==========================================
+    // Calculate Summary
+    // ==========================================
+
+    function calculateSummary() {
+
+        const total =
+            rows.length;
+
+
+        let high = 0;
+
+        let medium = 0;
+
+        let low = 0;
+
+
+        rows.forEach(row => {
+
+            const threat =
+                row.dataset.threat;
+
+
+            if (threat === "High") {
+
+                high++;
+
+            }
+
+            else if (threat === "Medium") {
+
+                medium++;
+
+            }
+
+            else if (threat === "Low") {
+
+                low++;
+
+            }
+
+        });
+
+
+        const threats =
+            high + medium;
+
+
+        document.getElementById(
+            "totalRecords"
+        ).textContent = total;
+
+
+        document.getElementById(
+            "threatRecords"
+        ).textContent = threats;
+
+
+        document.getElementById(
+            "highThreats"
+        ).textContent = high;
+
+
+        document.getElementById(
+            "mediumThreats"
+        ).textContent = medium;
+
+
+        document.getElementById(
+            "lowThreats"
+        ).textContent = low;
+
+    }
+
+
+    // ==========================================
+    // Get Filtered Rows
+    // ==========================================
+
+    function getFilteredRows() {
+
+        const search =
+            searchInput.value
+                .trim()
+                .toLowerCase();
+
+
+        const threat =
+            threatFilter.value;
+
+
+        return rows.filter(row => {
+
+            const prediction =
+                row.dataset.prediction
+                    .toLowerCase();
+
+
+            const rowThreat =
+                row.dataset.threat;
+
+
+            const matchesSearch =
+                prediction.includes(search);
+
+
+            const matchesThreat =
+                threat === "All" ||
+                rowThreat === threat;
+
+
+            return (
+                matchesSearch &&
+                matchesThreat
+            );
+
+        });
+
+    }
+
+
+    // ==========================================
+    // Render Table
+    // ==========================================
+
+    function renderTable() {
+
+        const filteredRows =
+            getFilteredRows();
+
+
+        const total =
+            filteredRows.length;
+
+
+        const totalPages =
+            Math.ceil(total / pageSize);
+
+
+        // Keep page valid
+
+        if (
+            totalPages > 0 &&
+            currentPage > totalPages
+        ) {
+
+            currentPage = totalPages;
+
+        }
+
+
+        if (totalPages === 0) {
+
+            currentPage = 1;
+
+        }
+
+
+        // Hide all rows first
+
+        rows.forEach(row => {
+
+            row.style.display = "none";
+
+        });
+
+
+        // Calculate range
+
+        const start =
+            (currentPage - 1) * pageSize;
+
+
+        const end =
+            Math.min(
+                start + pageSize,
+                total
+            );
+
+
+        // Display current page
+
+        filteredRows
+            .slice(start, end)
+            .forEach(row => {
+
+                row.style.display = "";
+
+            });
+
+
+        // Empty state
+
+        if (total === 0) {
+
+            noResultsRow.style.display = "";
+
+        }
+
+        else {
+
+            noResultsRow.style.display = "none";
+
+        }
+
+
+        // Update information
+
+        document.getElementById(
+            "showingStart"
+        ).textContent =
+            total === 0 ? 0 : start + 1;
+
+
+        document.getElementById(
+            "showingEnd"
+        ).textContent =
+            end;
+
+
+        document.getElementById(
+            "filteredCount"
+        ).textContent =
+            total;
+
+
+        document.getElementById(
+            "currentPageDisplay"
+        ).textContent =
+            currentPage;
+
+
+        document.getElementById(
+            "totalPagesText"
+        ).textContent =
+            `${totalPages || 1} page${totalPages === 1 ? "" : "s"}`;
+
+
+        renderPagination(totalPages);
+
+    }
+
+
+    // ==========================================
+    // Pagination
+    // ==========================================
+
+    function renderPagination(totalPages) {
+
+        pagination.innerHTML = "";
+
+
+        if (totalPages <= 1) {
+
+            return;
+
+        }
+
+
+        // Previous button
+
+        const previous =
+            document.createElement("li");
+
+        previous.className =
+            `page-item ${
+                currentPage === 1
+                    ? "disabled"
+                    : ""
+            }`;
+
+
+        previous.innerHTML = `
+
+            <button
+                class="page-link"
+                onclick="changePage(${currentPage - 1})"
+            >
+
+                <i class="fas fa-chevron-left"></i>
+
+            </button>
+
+        `;
+
+
+        pagination.appendChild(previous);
+
+
+        // Page numbers
+
+        for (
+            let page = 1;
+            page <= totalPages;
+            page++
+        ) {
+
+            const item =
+                document.createElement("li");
+
+
+            item.className =
+                `page-item ${
+                    page === currentPage
+                        ? "active"
+                        : ""
+                }`;
+
+
+            item.innerHTML = `
+
+                <button
+                    class="page-link"
+                    onclick="changePage(${page})"
+                >
+
+                    ${page}
+
+                </button>
+
+            `;
+
+
+            pagination.appendChild(item);
+
+        }
+
+
+        // Next button
+
+        const next =
+            document.createElement("li");
+
+
+        next.className =
+            `page-item ${
+                currentPage === totalPages
+                    ? "disabled"
+                    : ""
+            }`;
+
+
+        next.innerHTML = `
+
+            <button
+                class="page-link"
+                onclick="changePage(${currentPage + 1})"
+            >
+
+                <i class="fas fa-chevron-right"></i>
+
+            </button>
+
+        `;
+
+
+        pagination.appendChild(next);
+
+    }
+
+
+    // ==========================================
+    // Change Page
+    // ==========================================
+
+    function changePage(page) {
+
+        const filteredRows =
+            getFilteredRows();
+
+
+        const totalPages =
+            Math.ceil(
+                filteredRows.length /
+                pageSize
+            );
+
+
+        if (
+            page < 1 ||
+            page > totalPages
+        ) {
+
+            return;
+
+        }
+
+
+        currentPage = page;
+
+        renderTable();
+
+
+        window.scrollTo({
+
+            top: 0,
+
+            behavior: "smooth"
+
+        });
+
+    }
+
+
+    // ==========================================
+    // Search
+    // ==========================================
+
+    searchInput.addEventListener(
+        "input",
+        function() {
+
+            currentPage = 1;
+
+            renderTable();
+
+        }
+    );
+
+
+    // ==========================================
+    // Threat Filter
+    // ==========================================
+
+    threatFilter.addEventListener(
+        "change",
+        function() {
+
+            currentPage = 1;
+
+            renderTable();
+
+        }
+    );
+
+
+    // ==========================================
+    // Page Size
+    // ==========================================
+
+    pageSizeSelect.addEventListener(
+        "change",
+        function() {
+
+            pageSize =
+                parseInt(
+                    this.value
+                );
+
+
+            currentPage = 1;
+
+            renderTable();
+
+        }
+    );
+
+
+    // ==========================================
+    // Initial Load
+    // ==========================================
+
+    calculateSummary();
+
+    renderTable();
+
+</script>
+
+
 </body>
 
 </html>
+```
