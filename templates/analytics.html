@@ -508,6 +508,132 @@
     </div>
 
 
+ <!-- ==========================================
+         PER-CLASS ROC-AUC
+    =========================================== -->
+
+    <div class="section-card">
+
+        <h4 class="section-title">
+
+            <i class="fas fa-chart-bar text-primary"></i>
+
+            Per-Class ROC-AUC
+
+        </h4>
+
+
+        <p class="text-muted">
+
+            ROC-AUC performance for each network traffic class.
+
+        </p>
+
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-primary">
+
+                    <tr>
+
+                        <th>#</th>
+
+                        <th>Traffic Class</th>
+
+                        <th>ROC-AUC</th>
+
+                        <th>Performance</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                    {% for item in roc_auc.per_class %}
+
+                    <tr>
+
+                        <td>
+
+                            {{ item.index + 1 }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ item.class_name }}
+
+                        </td>
+
+
+                        <td>
+
+                            <strong>
+
+                                {{ "%.4f"|format(item.roc_auc) }}
+
+                            </strong>
+
+                        </td>
+
+
+                        <td>
+
+                            {% if item.roc_auc >= 0.99 %}
+
+                                <span class="badge bg-success">
+
+                                    Excellent
+
+                                </span>
+
+                            {% elif item.roc_auc >= 0.95 %}
+
+                                <span class="badge bg-primary">
+
+                                    Very Good
+
+                                </span>
+
+                            {% elif item.roc_auc >= 0.90 %}
+
+                                <span class="badge bg-warning text-dark">
+
+                                    Good
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-danger">
+
+                                    Needs Improvement
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+
 
     <!-- ==========================================
          LATEST PREDICTION

@@ -112,7 +112,9 @@ def load_roc_auc_metrics():
     )
 
     if not os.path.exists(file_path):
+
         return metrics
+
 
     try:
 
@@ -125,28 +127,92 @@ def load_roc_auc_metrics():
             lines = file.readlines()
 
 
+        class_index = 0
+
+
         for line in lines:
 
-            if "Macro ROC-AUC" in line:
+            line = line.strip()
+
+
+            # ------------------------------
+            # Macro ROC-AUC
+            # ------------------------------
+
+            if line.startswith("Macro ROC-AUC"):
 
                 value = line.split(":")[-1].strip()
 
                 metrics["macro_roc_auc"] = float(value)
 
 
-            elif "Weighted ROC-AUC" in line:
+            # ------------------------------
+            # Weighted ROC-AUC
+            # ------------------------------
+
+            elif line.startswith("Weighted ROC-AUC"):
 
                 value = line.split(":")[-1].strip()
 
                 metrics["weighted_roc_auc"] = float(value)
 
 
+            # ------------------------------
+            # Per-Class ROC-AUC
+            # ------------------------------
+
+            elif (
+                ":" in line
+                and not line.startswith("Macro")
+                and not line.startswith("Weighted")
+            ):
+
+                try:
+
+                    class_name, value = line.rsplit(
+                        ":",
+                        1
+                    )
+
+                    class_name = class_name.strip()
+
+                    # Fix encoding/corrupted characters
+                    class_name = (
+                        class_name
+                        .replace("�", "-")
+                        .replace("ï¿½", "-")
+                    )
+
+                    auc_score = float(
+                        value.strip()
+                    )
+
+                    metrics["per_class"].append({
+
+                        "index": 
+                            class_index,
+
+                        "class_name": 
+                            class_name,
+
+                        "roc_auc": 
+                            auc_score
+
+                    })
+
+                    class_index += 1
+
+                except ValueError:
+
+                    pass
+
     except Exception as e:
 
-        print(
-            "Unable to load ROC-AUC metrics:",
-            e
-        )
+            print(
+                "Unable to load ROC-AUC metrics:",
+                e
+            )
+
 
     return metrics
 
