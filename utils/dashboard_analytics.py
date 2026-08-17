@@ -489,6 +489,63 @@ def load_latest_prediction():
 
 
 # ==========================================
+# Load Attack / Traffic Distribution
+# ==========================================
+
+def load_attack_distribution():
+
+    import glob
+
+    result = []
+
+    report_files = glob.glob(
+        os.path.join(
+            REPORTS_FOLDER,
+            "prediction_report_*.csv"
+        )
+    )
+
+    if not report_files:
+        return result
+
+    latest_report = max(
+        report_files,
+        key=os.path.getmtime
+    )
+
+    try:
+
+        df = pd.read_csv(latest_report)
+
+        if "Prediction" not in df.columns:
+            return result
+
+        distribution = (
+            df["Prediction"]
+            .astype(str)
+            .value_counts()
+        )
+
+        for label, count in distribution.items():
+
+            result.append({
+                "label": str(label),
+                "count": int(count)
+            })
+
+        return result
+
+    except Exception as e:
+
+        print(
+            "Unable to load attack distribution:",
+            e
+        )
+
+        return []
+
+
+# ==========================================
 # Load All Dashboard Analytics
 # ==========================================
 
@@ -506,7 +563,10 @@ def get_dashboard_analytics():
             load_feature_importance(),
 
         "latest_prediction":
-            load_latest_prediction()
+            load_latest_prediction(),
+
+        "attack_distribution":
+            load_attack_distribution()
 
     }
 
@@ -525,3 +585,8 @@ if __name__ == "__main__":
 
     for feature in analytics["feature_importance"]:
         print(feature)
+
+    print("\nAttack Distribution:")
+
+    for item in analytics["attack_distribution"]:
+        print(item)
