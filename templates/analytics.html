@@ -638,329 +638,354 @@
 
 
 
-    <!-- ==========================================
-         LATEST PREDICTION
-    =========================================== -->
+<!-- ==========================================
+     FEATURE IMPORTANCE
+=========================================== -->
 
-    <div class="section-card">
+<div class="section-card">
 
+    <h4 class="section-title mb-2">
 
-        <h4 class="section-title">
+        <i class="fas fa-ranking-star text-primary"></i>
 
-            <i class="fas fa-shield-halved text-primary"></i>
+        Top 10 Feature Importance
 
-            Latest Prediction
+    </h4>
 
-        </h4>
+    <p class="text-muted mb-4">
 
+        Most influential network traffic features used by
+        the Random Forest model.
 
-        <p class="text-muted">
+    </p>
 
-            Summary of the most recent uploaded dataset prediction.
+    {% if feature_importance %}
 
-        </p>
+        <div style="height: 450px;">
 
+            <canvas id="featureImportanceChart"></canvas>
 
+        </div>
 
-        <!-- Main Statistics -->
+    {% else %}
 
-        <div class="row g-4 mt-2">
+        <div class="alert alert-warning">
 
+            Feature importance data is not available.
 
-            <!-- Total -->
+        </div>
 
-            <div class="col-md-4">
+    {% endif %}
 
-                <div class="metric-card text-center">
-
-
-                    <div class="icon-box text-primary">
-
-                        <i class="fas fa-database"></i>
-
-                    </div>
-
-
-                    <div class="stat-number text-primary">
-
-                        {{ latest_prediction.total_records }}
-
-                    </div>
+</div>
 
 
-                    <div class="stat-label">
+<!-- ==========================================
+     ATTACK / TRAFFIC DISTRIBUTION
+=========================================== -->
 
-                        Total Records
+<div class="section-card">
 
-                    </div>
+    <h4 class="section-title mb-2">
 
+        <i class="fas fa-chart-pie text-primary"></i>
+
+        Attack / Traffic Distribution
+
+    </h4>
+
+    <p class="text-muted mb-4">
+
+        Distribution of predicted network traffic classes
+        from the latest prediction.
+
+    </p>
+
+    {% if attack_distribution %}
+
+        <div style="height: 400px;">
+
+            <canvas id="attackDistributionChart"></canvas>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+
+            Attack distribution data is not available.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- ==========================================
+     LATEST PREDICTION
+=========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title">
+
+        <i class="fas fa-shield-halved text-primary"></i>
+
+        Latest Prediction
+
+    </h4>
+
+    <p class="text-muted">
+
+        Summary of the most recent uploaded dataset prediction.
+
+    </p>
+
+
+    <!-- Main Statistics -->
+
+    <div class="row g-4 mt-2">
+
+        <!-- Total -->
+
+        <div class="col-md-4">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-primary">
+
+                    <i class="fas fa-database"></i>
+
+                </div>
+
+                <div class="stat-number text-primary">
+
+                    {{ latest_prediction.total_records }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Total Records
 
                 </div>
 
             </div>
-
-
-
-            <!-- Benign -->
-
-            <div class="col-md-4">
-
-                <div class="metric-card text-center">
-
-
-                    <div class="icon-box text-success">
-
-                        <i class="fas fa-circle-check"></i>
-
-                    </div>
-
-
-                    <div class="stat-number text-success">
-
-                        {{ latest_prediction.benign_records }}
-
-                    </div>
-
-
-                    <div class="stat-label">
-
-                        Benign Records
-
-                    </div>
-
-
-                </div>
-
-            </div>
-
-
-
-            <!-- Attacks -->
-
-            <div class="col-md-4">
-
-                <div class="metric-card text-center">
-
-
-                    <div class="icon-box text-danger">
-
-                        <i class="fas fa-triangle-exclamation"></i>
-
-                    </div>
-
-
-                    <div class="stat-number text-danger">
-
-                        {{ latest_prediction.attack_records }}
-
-                    </div>
-
-
-                    <div class="stat-label">
-
-                        Threats Detected
-
-                    </div>
-
-
-                </div>
-
-            </div>
-
 
         </div>
 
 
+        <!-- Benign -->
 
-        <!-- Threat Levels -->
+        <div class="col-md-4">
 
-        <div class="row g-4 mt-2">
+            <div class="metric-card text-center">
 
+                <div class="icon-box text-success">
 
-            <!-- High -->
+                    <i class="fas fa-circle-check"></i>
 
-            <div class="col-md-4">
+                </div>
 
-                <div class="metric-card text-center">
+                <div class="stat-number text-success">
 
+                    {{ latest_prediction.benign_records }}
 
-                    <div class="icon-box text-danger">
+                </div>
 
-                        <i class="fas fa-circle-exclamation"></i>
+                <div class="stat-label">
 
-                    </div>
-
-
-                    <div class="stat-number text-danger">
-
-                        {{ latest_prediction.high_threats }}
-
-                    </div>
-
-
-                    <div class="stat-label">
-
-                        High Threats
-
-                    </div>
-
+                    Benign Records
 
                 </div>
 
             </div>
-
-
-
-            <!-- Medium -->
-
-            <div class="col-md-4">
-
-                <div class="metric-card text-center">
-
-
-                    <div class="icon-box text-warning">
-
-                        <i class="fas fa-circle-exclamation"></i>
-
-                    </div>
-
-
-                    <div class="stat-number text-warning">
-
-                        {{ latest_prediction.medium_threats }}
-
-                    </div>
-
-
-                    <div class="stat-label">
-
-                        Medium Threats
-
-                    </div>
-
-
-                </div>
-
-            </div>
-
-
-
-            <!-- Low -->
-
-            <div class="col-md-4">
-
-                <div class="metric-card text-center">
-
-
-                    <div class="icon-box text-success">
-
-                        <i class="fas fa-circle-check"></i>
-
-                    </div>
-
-
-                    <div class="stat-number text-success">
-
-                        {{ latest_prediction.low_threats }}
-
-                    </div>
-
-
-                    <div class="stat-label">
-
-                        Low Threats
-
-                    </div>
-
-
-                </div>
-
-            </div>
-
 
         </div>
 
 
-    </div>
+        <!-- Attacks -->
 
+        <div class="col-md-4">
 
+            <div class="metric-card text-center">
 
-    <!-- ==========================================
-        FEATURE IMPORTANCE
-    =========================================== -->
+                <div class="icon-box text-danger">
 
-    <div class="section-card">
+                    <i class="fas fa-triangle-exclamation"></i>
 
-        <h4 class="section-title mb-2">
+                </div>
 
-            <i class="fas fa-ranking-star text-primary"></i>
+                <div class="stat-number text-danger">
 
-            Top 10 Feature Importance
+                    {{ latest_prediction.attack_records }}
 
-        </h4>
+                </div>
 
-        <p class="text-muted mb-4">
+                <div class="stat-label">
 
-            Most influential network traffic features used by
-            the Random Forest model.
+                    Threats Detected
 
-        </p>
-
-        {% if feature_importance %}
-
-            <div style="height: 450px;">
-
-                <canvas id="featureImportanceChart"></canvas>
+                </div>
 
             </div>
 
-        {% else %}
+        </div>
 
-            <div class="alert alert-warning">
+    </div>
 
-                Feature importance data is not available.
+
+    <!-- Threat Levels -->
+
+    <div class="row g-4 mt-2">
+
+        <!-- High -->
+
+        <div class="col-md-4">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-danger">
+
+                    <i class="fas fa-circle-exclamation"></i>
+
+                </div>
+
+                <div class="stat-number text-danger">
+
+                    {{ latest_prediction.high_threats }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    High Threats
+
+                </div>
 
             </div>
 
-        {% endif %}
+        </div>
+
+
+        <!-- Medium -->
+
+        <div class="col-md-4">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-warning">
+
+                    <i class="fas fa-circle-exclamation"></i>
+
+                </div>
+
+                <div class="stat-number text-warning">
+
+                    {{ latest_prediction.medium_threats }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Medium Threats
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Low -->
+
+        <div class="col-md-4">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-success">
+
+                    <i class="fas fa-circle-check"></i>
+
+                </div>
+
+                <div class="stat-number text-success">
+
+                    {{ latest_prediction.low_threats }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Low Threats
+
+                </div>
+
+            </div>
+
+        </div>
 
     </div>
 
+</div>
 
 
-    <!-- ==========================================
-         FOOTER
-    =========================================== -->
+<!-- ==========================================
+     FOOTER
+=========================================== -->
 
-    <div class="text-center text-muted mt-4 mb-4">
+<div class="text-center text-muted mt-4 mb-4">
 
-        <small>
+    <small>
 
-            AI-Based Network Threat Detection System
+        AI-Based Network Threat Detection System
 
-            <br>
+        <br>
 
-            Random Forest Machine Learning Model
+        Random Forest Machine Learning Model
 
-        </small>
+    </small>
 
-    </div>
+</div>
 
 
 </div>
 
+
+<!-- ==========================================
+     CHARTS
+=========================================== -->
+
 <script>
 
+    /* ==========================================
+       FEATURE IMPORTANCE CHART
+    =========================================== */
+
     const featureLabels = [
+
         {% for feature in feature_importance %}
-            "{{ feature.feature }}"{% if not loop.last %},{% endif %}
+
+            "{{ feature.feature }}"
+
+            {% if not loop.last %},{% endif %}
+
         {% endfor %}
+
     ];
 
+
     const featureValues = [
+
         {% for feature in feature_importance %}
-            {{ feature.importance }}{% if not loop.last %},{% endif %}
+
+            {{ feature.importance }}
+
+            {% if not loop.last %},{% endif %}
+
         {% endfor %}
+
     ];
 
 
@@ -971,22 +996,31 @@
     if (featureImportanceCanvas) {
 
         new Chart(
+
             featureImportanceCanvas,
+
             {
+
                 type: "bar",
 
                 data: {
+
                     labels: featureLabels,
 
                     datasets: [
+
                         {
+
                             label: "Feature Importance",
 
                             data: featureValues,
 
                             borderWidth: 1
+
                         }
+
                     ]
+
                 },
 
                 options: {
@@ -1000,7 +1034,9 @@
                     plugins: {
 
                         legend: {
+
                             display: false
+
                         },
 
                         tooltip: {
@@ -1053,11 +1089,148 @@
                 }
 
             }
+
+        );
+
+    }
+
+
+    /* ==========================================
+       ATTACK / TRAFFIC DISTRIBUTION CHART
+    =========================================== */
+
+    const attackLabels = [
+
+        {% for item in attack_distribution %}
+
+            "{{ item.label }}"
+
+            {% if not loop.last %},{% endif %}
+
+        {% endfor %}
+
+    ];
+
+
+    const attackValues = [
+
+        {% for item in attack_distribution %}
+
+            {{ item.count }}
+
+            {% if not loop.last %},{% endif %}
+
+        {% endfor %}
+
+    ];
+
+
+    const attackDistributionCanvas =
+        document.getElementById("attackDistributionChart");
+
+
+    if (attackDistributionCanvas) {
+
+        new Chart(
+
+            attackDistributionCanvas,
+
+            {
+
+                type: "doughnut",
+
+                data: {
+
+                    labels: attackLabels,
+
+                    datasets: [
+
+                        {
+
+                            label: "Predicted Traffic",
+
+                            data: attackValues,
+
+                            borderWidth: 1
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+
+                            position: "right"
+
+                        },
+
+                        tooltip: {
+
+                            callbacks: {
+
+                                label: function(context) {
+
+                                    const total =
+                                        context.dataset.data.reduce(
+
+                                            (sum, value) =>
+                                                sum + value,
+
+                                            0
+
+                                        );
+
+
+                                    const percentage =
+
+                                        (
+
+                                            context.raw /
+                                            total *
+                                            100
+
+                                        ).toFixed(1);
+
+
+                                    return (
+
+                                        " " +
+                                        context.label +
+                                        ": " +
+                                        context.raw +
+                                        " (" +
+                                        percentage +
+                                        "%)"
+
+                                    );
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
         );
 
     }
 
 </script>
+
 
 </body>
 
