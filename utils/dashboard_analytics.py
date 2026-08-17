@@ -1,7 +1,8 @@
 # ==========================================
 # Dashboard Analytics Utility
 # ==========================================
-
+import joblib
+from expected_columns import EXPECTED_COLUMNS
 import os
 import pandas as pd
 
@@ -215,6 +216,82 @@ def load_roc_auc_metrics():
 
 
     return metrics
+
+
+# ==========================================
+# Generate Feature Importance
+# ==========================================
+
+def generate_feature_importance():
+
+    model_path = os.path.join(
+        "dataset",
+        "models",
+        "random_forest_model.pkl"
+    )
+
+    output_path = os.path.join(
+        REPORTS_FOLDER,
+        "feature_importance.csv"
+    )
+
+    try:
+
+        # Load trained Random Forest model
+        model = joblib.load(model_path)
+
+        # Get feature importance values
+        importances = model.feature_importances_
+
+        # Verify feature count
+        if len(importances) != len(EXPECTED_COLUMNS):
+            print(
+                "Feature count mismatch:",
+                len(importances),
+                "importance values vs",
+                len(EXPECTED_COLUMNS),
+                "features"
+            )
+            return
+
+        # Create DataFrame
+        df = pd.DataFrame({
+            "Feature": EXPECTED_COLUMNS,
+            "Importance": importances
+        })
+
+        # Sort from most important to least important
+        df = df.sort_values(
+            "Importance",
+            ascending=False
+        )
+
+        # Save complete feature importance data
+        os.makedirs(
+            REPORTS_FOLDER,
+            exist_ok=True
+        )
+
+        df.to_csv(
+            output_path,
+            index=False
+        )
+
+        print(
+            "\nFeature importance generated successfully!"
+        )
+
+        print(
+            df.head(10).to_string(index=False)
+        )
+
+    except Exception as e:
+
+        print(
+            "Unable to generate feature importance:",
+            e
+        )
+
 
 
 # ==========================================
@@ -440,48 +517,11 @@ def get_dashboard_analytics():
 
 if __name__ == "__main__":
 
-    print(
-        "\n=== DASHBOARD ANALYTICS TEST ==="
-    )
+    generate_feature_importance()
 
-
-    analytics = (
-        get_dashboard_analytics()
-    )
-
-
-    print("\nEvaluation:")
-
-    print(
-        analytics["evaluation"]
-    )
-
-
-    print("\nROC-AUC:")
-
-    print(
-        analytics["roc_auc"]
-    )
-
+    analytics = get_dashboard_analytics()
 
     print("\nTop Features:")
 
-    for feature in analytics[
-        "feature_importance"
-    ]:
-
-        print(
-            feature
-        )
-
-
-    print("\nLatest Prediction:")
-
-    print(
-        analytics["latest_prediction"]
-    )
-
-
-    print(
-        "\n=== TEST COMPLETED ==="
-    )
+    for feature in analytics["feature_importance"]:
+        print(feature)
