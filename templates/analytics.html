@@ -27,6 +27,9 @@
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"
     >
 
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 
     <style>
 
@@ -883,84 +886,35 @@
 
 
     <!-- ==========================================
-         FEATURE IMPORTANCE
+        FEATURE IMPORTANCE
     =========================================== -->
 
     <div class="section-card">
-
 
         <h4 class="section-title mb-2">
 
             <i class="fas fa-ranking-star text-primary"></i>
 
-            Top 10 Important Features
+            Top 10 Feature Importance
 
         </h4>
 
-
         <p class="text-muted mb-4">
 
-            Features that contributed most to the Random Forest model.
+            Most influential network traffic features used by
+            the Random Forest model.
 
         </p>
 
-
         {% if feature_importance %}
 
+            <div style="height: 450px;">
 
-            {% for feature in feature_importance %}
+                <canvas id="featureImportanceChart"></canvas>
 
-
-                <div class="feature-row">
-
-
-                    <div class="d-flex
-                                justify-content-between
-                                align-items-center">
-
-
-                        <span class="feature-name">
-
-                            {{ loop.index }}.
-
-                            {{ feature.feature }}
-
-                        </span>
-
-
-                        <span class="fw-bold">
-
-                            {{ "%.4f"|format(feature.importance) }}
-
-                        </span>
-
-
-                    </div>
-
-
-                    <div class="progress mt-2">
-
-
-                        <div
-                            class="progress-bar bg-primary"
-                            role="progressbar"
-                            style="width: {{ (feature.importance / feature_importance[0].importance * 100) if feature_importance[0].importance > 0 else 0 }}%;"
-                        >
-
-                        </div>
-
-
-                    </div>
-
-
-                </div>
-
-
-            {% endfor %}
-
+            </div>
 
         {% else %}
-
 
             <div class="alert alert-warning">
 
@@ -968,9 +922,7 @@
 
             </div>
 
-
         {% endif %}
-
 
     </div>
 
@@ -997,6 +949,115 @@
 
 </div>
 
+<script>
+
+    const featureLabels = [
+        {% for feature in feature_importance %}
+            "{{ feature.feature }}"{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+    const featureValues = [
+        {% for feature in feature_importance %}
+            {{ feature.importance }}{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
+
+
+    const featureImportanceCanvas =
+        document.getElementById("featureImportanceChart");
+
+
+    if (featureImportanceCanvas) {
+
+        new Chart(
+            featureImportanceCanvas,
+            {
+                type: "bar",
+
+                data: {
+                    labels: featureLabels,
+
+                    datasets: [
+                        {
+                            label: "Feature Importance",
+
+                            data: featureValues,
+
+                            borderWidth: 1
+                        }
+                    ]
+                },
+
+                options: {
+
+                    indexAxis: "y",
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+                            display: false
+                        },
+
+                        tooltip: {
+
+                            callbacks: {
+
+                                label: function(context) {
+
+                                    return " Importance: "
+                                        + context.raw.toFixed(4);
+
+                                }
+
+                            }
+
+                        }
+
+                    },
+
+                    scales: {
+
+                        x: {
+
+                            beginAtZero: true,
+
+                            title: {
+
+                                display: true,
+
+                                text: "Importance"
+
+                            }
+
+                        },
+
+                        y: {
+
+                            title: {
+
+                                display: true,
+
+                                text: "Network Features"
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+        );
+
+    }
+
+</script>
 
 </body>
 
