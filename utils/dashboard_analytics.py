@@ -545,6 +545,94 @@ def load_attack_distribution():
         return []
 
 
+
+# ==========================================
+# Load Threat Level Distribution
+# ==========================================
+
+def load_threat_level_distribution():
+
+    import glob
+
+    result = []
+
+    # Find timestamped prediction reports
+    report_files = glob.glob(
+        os.path.join(
+            REPORTS_FOLDER,
+            "prediction_report_*.csv"
+        )
+    )
+
+    # Also check the standard prediction report
+    standard_report = os.path.join(
+        REPORTS_FOLDER,
+        "prediction_report.csv"
+    )
+
+    if os.path.exists(standard_report):
+        report_files.append(standard_report)
+
+    # No reports available
+    if not report_files:
+        print("No prediction report found for threat level distribution.")
+        return result
+
+    # Select newest report
+    latest_report = max(
+        report_files,
+        key=os.path.getmtime
+    )
+
+    print("Threat Level Report:", latest_report)
+
+    try:
+
+        df = pd.read_csv(latest_report)
+
+        print(
+            "Threat Level Report Columns:",
+            df.columns.tolist()
+        )
+
+        if "Threat Level" not in df.columns:
+            print(
+                "ERROR: 'Threat Level' column not found."
+            )
+            return result
+
+        distribution = (
+            df["Threat Level"]
+            .astype(str)
+            .str.strip()
+            .value_counts()
+        )
+
+        for level, count in distribution.items():
+
+            result.append({
+                "level": str(level),
+                "count": int(count)
+            })
+
+        print(
+            "Threat Level Distribution:",
+            result
+        )
+
+        return result
+
+    except Exception as e:
+
+        print(
+            "Unable to load threat level distribution:",
+            e
+        )
+
+        return []
+
+
+
 # ==========================================
 # Load All Dashboard Analytics
 # ==========================================
@@ -566,8 +654,10 @@ def get_dashboard_analytics():
             load_latest_prediction(),
 
         "attack_distribution":
-            load_attack_distribution()
+            load_attack_distribution(), 
 
+        "threat_level_distribution":
+        load_threat_level_distribution(),
     }
 
 
@@ -589,4 +679,9 @@ if __name__ == "__main__":
     print("\nAttack Distribution:")
 
     for item in analytics["attack_distribution"]:
+        print(item)
+
+    print("\nThreat Level Distribution:")
+
+    for item in analytics["threat_level_distribution"]:
         print(item)

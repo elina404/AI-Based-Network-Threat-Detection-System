@@ -723,6 +723,48 @@
 
 
 <!-- ==========================================
+     THREAT LEVEL DISTRIBUTION
+=========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+
+        <i class="fas fa-shield-halved text-primary"></i>
+
+        Threat Level Distribution
+
+    </h4>
+
+    <p class="text-muted mb-4">
+
+        Distribution of predicted network traffic
+        according to threat severity.
+
+    </p>
+
+    {% if threat_level_distribution %}
+
+        <div style="height: 400px;">
+
+            <canvas id="threatLevelDistributionChart"></canvas>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+
+            Threat level distribution data is not available.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- ==========================================
      LATEST PREDICTION
 =========================================== -->
 
@@ -959,6 +1001,7 @@
 
 <script>
 
+
     /* ==========================================
        FEATURE IMPORTANCE CHART
     =========================================== */
@@ -1099,30 +1142,30 @@
        ATTACK / TRAFFIC DISTRIBUTION CHART
     =========================================== */
 
-    const attackLabels = [
+        const attackLabels = [
 
-        {% for item in attack_distribution %}
+            {% for item in attack_distribution %}
 
-            "{{ item.label }}"
+                "{{ item.label }}"
 
-            {% if not loop.last %},{% endif %}
+                {% if not loop.last %},{% endif %}
 
-        {% endfor %}
+            {% endfor %}
 
-    ];
+        ];
 
 
-    const attackValues = [
+        const attackValues = [
 
-        {% for item in attack_distribution %}
+            {% for item in attack_distribution %}
 
-            {{ item.count }}
+                {{ item.count }}
 
-            {% if not loop.last %},{% endif %}
+                {% if not loop.last %},{% endif %}
 
-        {% endfor %}
+            {% endfor %}
 
-    ];
+        ];
 
 
     const attackDistributionCanvas =
@@ -1229,8 +1272,142 @@
 
     }
 
-</script>
 
+    /* ==========================================
+       THREAT LEVEL DISTRIBUTION CHART
+    =========================================== */
+
+    const threatLevelLabels = [
+
+        {% for item in threat_level_distribution %}
+
+            "{{ item.level }}"
+
+            {% if not loop.last %},{% endif %}
+
+        {% endfor %}
+
+    ];
+
+
+    const threatLevelValues = [
+
+        {% for item in threat_level_distribution %}
+
+            {{ item.count }}
+
+            {% if not loop.last %},{% endif %}
+
+        {% endfor %}
+
+    ];
+
+
+    const threatLevelDistributionCanvas =
+        document.getElementById("threatLevelDistributionChart");
+
+
+    if (threatLevelDistributionCanvas) {
+
+        new Chart(
+
+            threatLevelDistributionCanvas,
+
+            {
+
+                type: "doughnut",
+
+                data: {
+
+                    labels: threatLevelLabels,
+
+                    datasets: [
+
+                        {
+
+                            label: "Threat Level",
+
+                            data: threatLevelValues,
+
+                            borderWidth: 1
+
+                        }
+
+                    ]
+
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+
+                            position: "right"
+
+                        },
+
+                        tooltip: {
+
+                            callbacks: {
+
+                                label: function(context) {
+
+                                    const total =
+                                        context.dataset.data.reduce(
+
+                                            (sum, value) =>
+                                                sum + value,
+
+                                            0
+
+                                        );
+
+
+                                    const percentage =
+
+                                        (
+
+                                            context.raw /
+                                            total *
+                                            100
+
+                                        ).toFixed(1);
+
+
+                                    return (
+
+                                        " " +
+                                        context.label +
+                                        ": " +
+                                        context.raw +
+                                        " (" +
+                                        percentage +
+                                        "%)"
+
+                                    );
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        );
+
+    }
+
+</script>
 
 </body>
 

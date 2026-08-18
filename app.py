@@ -63,7 +63,8 @@ def analytics():
         roc_auc=dashboard_data["roc_auc"],
         feature_importance=dashboard_data["feature_importance"],
         latest_prediction=dashboard_data["latest_prediction"],
-        attack_distribution=dashboard_data["attack_distribution"]
+        attack_distribution=dashboard_data["attack_distribution"],
+        threat_level_distribution=dashboard_data["threat_level_distribution"]
     )
 
 
