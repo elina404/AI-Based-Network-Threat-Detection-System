@@ -412,6 +412,188 @@
 
 
 
+<!-- ==========================================
+     DETECTION OVERVIEW
+=========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+        <i class="fas fa-shield-virus text-primary"></i>
+        Detection Overview
+    </h4>
+
+    <p class="text-muted mb-4">
+        Overall summary of the latest network traffic detection results.
+    </p>
+
+    {% if latest_prediction.total_records > 0 %}
+
+        <!-- Overview Cards -->
+        <div class="row g-4">
+
+            <!-- Total Records -->
+            <div class="col-md-4">
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-primary">
+                        <i class="fas fa-database"></i>
+                    </div>
+
+                    <div class="stat-number text-primary">
+                        {{ latest_prediction.total_records }}
+                    </div>
+
+                    <div class="stat-label">
+                        Total Records
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- Benign Percentage -->
+            <div class="col-md-4">
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-success">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+
+                    <div class="stat-number text-success">
+                        {{
+                            "%.2f"|format(
+                                (latest_prediction.benign_records /
+                                latest_prediction.total_records) * 100
+                            )
+                        }}%
+                    </div>
+
+                    <div class="stat-label">
+                        Benign Traffic
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- Attack Percentage -->
+            <div class="col-md-4">
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-danger">
+                        <i class="fas fa-triangle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-danger">
+                        {{
+                            "%.2f"|format(
+                                (latest_prediction.attack_records /
+                                latest_prediction.total_records) * 100
+                            )
+                        }}%
+                    </div>
+
+                    <div class="stat-label">
+                        Attack Traffic
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- Threat Level Overview -->
+        <div class="row g-4 mt-2">
+
+            <!-- High Threat -->
+            <div class="col-md-4">
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-danger">
+                        <i class="fas fa-circle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-danger">
+                        {{
+                            "%.2f"|format(
+                                (latest_prediction.high_threats /
+                                latest_prediction.total_records) * 100
+                            )
+                        }}%
+                    </div>
+
+                    <div class="stat-label">
+                        High Threat
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- Medium Threat -->
+            <div class="col-md-4">
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-warning">
+                        <i class="fas fa-circle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-warning">
+                        {{
+                            "%.2f"|format(
+                                (latest_prediction.medium_threats /
+                                latest_prediction.total_records) * 100
+                            )
+                        }}%
+                    </div>
+
+                    <div class="stat-label">
+                        Medium Threat
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- Low Threat -->
+            <div class="col-md-4">
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-success">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+
+                    <div class="stat-number text-success">
+                        {{
+                            "%.2f"|format(
+                                (latest_prediction.low_threats /
+                                latest_prediction.total_records) * 100
+                            )
+                        }}%
+                    </div>
+
+                    <div class="stat-label">
+                        Low Threat
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+            No prediction data is available for detection overview.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
     <!-- ==========================================
          ROC-AUC PERFORMANCE
     =========================================== -->
@@ -1138,82 +1320,85 @@
     }
 
 
+
     /* ==========================================
-       ATTACK / TRAFFIC DISTRIBUTION CHART
-    =========================================== */
+    ATTACK / TRAFFIC DISTRIBUTION CHART
+    ========================================== */
 
-        const attackLabels = [
+    const attackLabels = [
+        {% for item in attack_distribution %}
+            "{{ item.label }}"
+            {% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
 
-            {% for item in attack_distribution %}
-
-                "{{ item.label }}"
-
-                {% if not loop.last %},{% endif %}
-
-            {% endfor %}
-
-        ];
-
-
-        const attackValues = [
-
-            {% for item in attack_distribution %}
-
-                {{ item.count }}
-
-                {% if not loop.last %},{% endif %}
-
-            {% endfor %}
-
-        ];
-
+    const attackValues = [
+        {% for item in attack_distribution %}
+            {{ item.count }}
+            {% if not loop.last %},{% endif %}
+        {% endfor %}
+    ];
 
     const attackDistributionCanvas =
         document.getElementById("attackDistributionChart");
 
-
     if (attackDistributionCanvas) {
 
         new Chart(
-
             attackDistributionCanvas,
-
             {
-
-                type: "doughnut",
+                type: "bar",
 
                 data: {
-
                     labels: attackLabels,
 
                     datasets: [
-
                         {
-
                             label: "Predicted Traffic",
-
                             data: attackValues,
-
                             borderWidth: 1
-
                         }
-
                     ]
-
                 },
 
                 options: {
+
+                    indexAxis: "y",
 
                     responsive: true,
 
                     maintainAspectRatio: false,
 
+                    scales: {
+
+                        x: {
+                            type: "logarithmic",
+                            beginAtZero: false,
+
+                            title: {
+                                display: true,
+                                text: "Number of Records (Log Scale)"
+                            },
+
+                            ticks: {
+                                callback: function(value) {
+                                    return Number(value).toLocaleString();
+                                }
+                            }
+                        },
+
+                        y: {
+                            title: {
+                                display: true,
+                                text: "Traffic Class"
+                            }
+                        }
+                    },
+
                     plugins: {
 
                         legend: {
-
-                            position: "right"
-
+                            display: false
                         },
 
                         tooltip: {
@@ -1224,52 +1409,33 @@
 
                                     const total =
                                         context.dataset.data.reduce(
-
-                                            (sum, value) =>
-                                                sum + value,
-
+                                            (sum, value) => sum + value,
                                             0
-
                                         );
 
-
                                     const percentage =
-
                                         (
-
                                             context.raw /
                                             total *
                                             100
-
-                                        ).toFixed(1);
-
+                                        ).toFixed(2);
 
                                     return (
-
                                         " " +
                                         context.label +
                                         ": " +
-                                        context.raw +
+                                        Number(context.raw).toLocaleString() +
                                         " (" +
                                         percentage +
                                         "%)"
-
                                     );
-
                                 }
-
                             }
-
                         }
-
                     }
-
                 }
-
             }
-
         );
-
     }
 
 
