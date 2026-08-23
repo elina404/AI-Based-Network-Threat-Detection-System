@@ -594,6 +594,40 @@
 </div>
 
 
+
+<!-- ==========================================
+     PREDICTION HISTORY TREND
+=========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+        <i class="fas fa-chart-line text-primary"></i>
+        Prediction History Trend
+    </h4>
+
+    <p class="text-muted mb-4">
+        Historical comparison of total network records,
+        benign traffic, and detected threats.
+    </p>
+
+    {% if prediction_history %}
+
+        <div style="position: relative; height: 420px; width: 100%;">
+            <canvas id="predictionHistoryChart"></canvas>
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+            No prediction history is available yet.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
     <!-- ==========================================
          ROC-AUC PERFORMANCE
     =========================================== -->
@@ -860,6 +894,8 @@
     {% endif %}
 
 </div>
+
+
 
 
 <!-- ==========================================
@@ -1183,379 +1219,248 @@
 
 <script>
 
-
-    /* ==========================================
-       FEATURE IMPORTANCE CHART
-    =========================================== */
-
-    const featureLabels = [
-
-        {% for feature in feature_importance %}
-
-            "{{ feature.feature }}"
-
-            {% if not loop.last %},{% endif %}
-
-        {% endfor %}
-
-    ];
+    document.addEventListener("DOMContentLoaded", function () {
 
 
-    const featureValues = [
+        /* ==========================================
+           FEATURE IMPORTANCE CHART
+        ========================================== */
 
-        {% for feature in feature_importance %}
+        const featureLabels = [
+            {% for feature in feature_importance %}
+                "{{ feature.feature }}"
+                {% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
 
-            {{ feature.importance }}
+        const featureValues = [
+            {% for feature in feature_importance %}
+                {{ feature.importance }}
+                {% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
 
-            {% if not loop.last %},{% endif %}
-
-        {% endfor %}
-
-    ];
-
-
-    const featureImportanceCanvas =
-        document.getElementById("featureImportanceChart");
+        const featureImportanceCanvas =
+            document.getElementById("featureImportanceChart");
 
 
-    if (featureImportanceCanvas) {
+        if (featureImportanceCanvas) {
 
-        new Chart(
+            new Chart(
+                featureImportanceCanvas,
+                {
+                    type: "bar",
 
-            featureImportanceCanvas,
+                    data: {
 
-            {
+                        labels: featureLabels,
 
-                type: "bar",
-
-                data: {
-
-                    labels: featureLabels,
-
-                    datasets: [
-
-                        {
-
-                            label: "Feature Importance",
-
-                            data: featureValues,
-
-                            borderWidth: 1
-
-                        }
-
-                    ]
-
-                },
-
-                options: {
-
-                    indexAxis: "y",
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    plugins: {
-
-                        legend: {
-
-                            display: false
-
-                        },
-
-                        tooltip: {
-
-                            callbacks: {
-
-                                label: function(context) {
-
-                                    return " Importance: "
-                                        + context.raw.toFixed(4);
-
-                                }
-
+                        datasets: [
+                            {
+                                label: "Feature Importance",
+                                data: featureValues,
+                                borderWidth: 1
                             }
-
-                        }
+                        ]
 
                     },
 
-                    scales: {
+                    options: {
 
-                        x: {
+                        indexAxis: "y",
 
-                            beginAtZero: true,
+                        responsive: true,
 
-                            title: {
+                        maintainAspectRatio: false,
 
-                                display: true,
+                        plugins: {
 
-                                text: "Importance"
-
-                            }
-
-                        },
-
-                        y: {
-
-                            title: {
-
-                                display: true,
-
-                                text: "Network Features"
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-        );
-
-    }
-
-
-
-    /* ==========================================
-    ATTACK / TRAFFIC DISTRIBUTION CHART
-    ========================================== */
-
-    const attackLabels = [
-        {% for item in attack_distribution %}
-            "{{ item.label }}"
-            {% if not loop.last %},{% endif %}
-        {% endfor %}
-    ];
-
-    const attackValues = [
-        {% for item in attack_distribution %}
-            {{ item.count }}
-            {% if not loop.last %},{% endif %}
-        {% endfor %}
-    ];
-
-    const attackDistributionCanvas =
-        document.getElementById("attackDistributionChart");
-
-    if (attackDistributionCanvas) {
-
-        new Chart(
-            attackDistributionCanvas,
-            {
-                type: "bar",
-
-                data: {
-                    labels: attackLabels,
-
-                    datasets: [
-                        {
-                            label: "Predicted Traffic",
-                            data: attackValues,
-                            borderWidth: 1
-                        }
-                    ]
-                },
-
-                options: {
-
-                    indexAxis: "y",
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    scales: {
-
-                        x: {
-                            type: "logarithmic",
-                            beginAtZero: false,
-
-                            title: {
-                                display: true,
-                                text: "Number of Records (Log Scale)"
+                            legend: {
+                                display: false
                             },
 
-                            ticks: {
-                                callback: function(value) {
-                                    return Number(value).toLocaleString();
+                            tooltip: {
+
+                                callbacks: {
+
+                                    label: function(context) {
+
+                                        return (
+                                            " Importance: " +
+                                            Number(
+                                                context.raw
+                                            ).toFixed(4)
+                                        );
+
+                                    }
+
                                 }
+
                             }
+
                         },
 
-                        y: {
-                            title: {
-                                display: true,
-                                text: "Traffic Class"
+                        scales: {
+
+                            x: {
+
+                                beginAtZero: true,
+
+                                title: {
+                                    display: true,
+                                    text: "Importance"
+                                }
+
+                            },
+
+                            y: {
+
+                                title: {
+                                    display: true,
+                                    text: "Network Features"
+                                }
+
                             }
+
                         }
+
+                    }
+
+                }
+            );
+
+        }
+
+
+        /* ==========================================
+           ATTACK / TRAFFIC DISTRIBUTION CHART
+        ========================================== */
+
+        const attackLabels = [
+            {% for item in attack_distribution %}
+                "{{ item.label }}"
+                {% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const attackValues = [
+            {% for item in attack_distribution %}
+                {{ item.count }}
+                {% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const attackDistributionCanvas =
+            document.getElementById(
+                "attackDistributionChart"
+            );
+
+
+        if (attackDistributionCanvas) {
+
+            new Chart(
+                attackDistributionCanvas,
+                {
+                    type: "bar",
+
+                    data: {
+
+                        labels: attackLabels,
+
+                        datasets: [
+                            {
+                                label: "Predicted Traffic",
+                                data: attackValues,
+                                borderWidth: 1
+                            }
+                        ]
+
                     },
 
-                    plugins: {
+                    options: {
 
-                        legend: {
-                            display: false
-                        },
+                        indexAxis: "y",
 
-                        tooltip: {
+                        responsive: true,
 
-                            callbacks: {
+                        maintainAspectRatio: false,
 
-                                label: function(context) {
+                        scales: {
 
-                                    const total =
-                                        context.dataset.data.reduce(
-                                            (sum, value) => sum + value,
-                                            0
-                                        );
+                            x: {
 
-                                    const percentage =
-                                        (
-                                            context.raw /
-                                            total *
-                                            100
-                                        ).toFixed(2);
+                                type: "logarithmic",
 
-                                    return (
-                                        " " +
-                                        context.label +
-                                        ": " +
-                                        Number(context.raw).toLocaleString() +
-                                        " (" +
-                                        percentage +
-                                        "%)"
-                                    );
+                                beginAtZero: false,
+
+                                title: {
+                                    display: true,
+                                    text: "Number of Records (Log Scale)"
+                                },
+
+                                ticks: {
+
+                                    callback: function(value) {
+
+                                        return Number(
+                                            value
+                                        ).toLocaleString();
+
+                                    }
+
                                 }
+
+                            },
+
+                            y: {
+
+                                title: {
+                                    display: true,
+                                    text: "Traffic Class"
+                                }
+
                             }
-                        }
-                    }
-                }
-            }
-        );
-    }
-
-
-    /* ==========================================
-       THREAT LEVEL DISTRIBUTION CHART
-    =========================================== */
-
-    const threatLevelLabels = [
-
-        {% for item in threat_level_distribution %}
-
-            "{{ item.level }}"
-
-            {% if not loop.last %},{% endif %}
-
-        {% endfor %}
-
-    ];
-
-
-    const threatLevelValues = [
-
-        {% for item in threat_level_distribution %}
-
-            {{ item.count }}
-
-            {% if not loop.last %},{% endif %}
-
-        {% endfor %}
-
-    ];
-
-
-    const threatLevelDistributionCanvas =
-        document.getElementById("threatLevelDistributionChart");
-
-
-    if (threatLevelDistributionCanvas) {
-
-        new Chart(
-
-            threatLevelDistributionCanvas,
-
-            {
-
-                type: "doughnut",
-
-                data: {
-
-                    labels: threatLevelLabels,
-
-                    datasets: [
-
-                        {
-
-                            label: "Threat Level",
-
-                            data: threatLevelValues,
-
-                            borderWidth: 1
-
-                        }
-
-                    ]
-
-                },
-
-                options: {
-
-                    responsive: true,
-
-                    maintainAspectRatio: false,
-
-                    plugins: {
-
-                        legend: {
-
-                            position: "right"
 
                         },
 
-                        tooltip: {
+                        plugins: {
 
-                            callbacks: {
+                            legend: {
+                                display: false
+                            },
 
-                                label: function(context) {
+                            tooltip: {
 
-                                    const total =
-                                        context.dataset.data.reduce(
+                                callbacks: {
 
-                                            (sum, value) =>
-                                                sum + value,
+                                    label: function(context) {
 
-                                            0
+                                        const total =
+                                            context.dataset.data.reduce(
+                                                (sum, value) =>
+                                                    sum + value,
+                                                0
+                                            );
 
+                                        const percentage =
+                                            (
+                                                context.raw /
+                                                total *
+                                                100
+                                            ).toFixed(2);
+
+                                        return (
+                                            context.label +
+                                            ": " +
+                                            Number(
+                                                context.raw
+                                            ).toLocaleString() +
+                                            " (" +
+                                            percentage +
+                                            "%)"
                                         );
 
-
-                                    const percentage =
-
-                                        (
-
-                                            context.raw /
-                                            total *
-                                            100
-
-                                        ).toFixed(1);
-
-
-                                    return (
-
-                                        " " +
-                                        context.label +
-                                        ": " +
-                                        context.raw +
-                                        " (" +
-                                        percentage +
-                                        "%)"
-
-                                    );
+                                    }
 
                                 }
 
@@ -1566,15 +1471,357 @@
                     }
 
                 }
+            );
 
-            }
+        }
 
+
+        /* ==========================================
+           THREAT LEVEL DISTRIBUTION CHART
+        ========================================== */
+
+        const threatLevelLabels = [
+            {% for item in threat_level_distribution %}
+                "{{ item.level }}"
+                {% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const threatLevelValues = [
+            {% for item in threat_level_distribution %}
+                {{ item.count }}
+                {% if not loop.last %},{% endif %}
+            {% endfor %}
+        ];
+
+        const threatLevelDistributionCanvas =
+            document.getElementById(
+                "threatLevelDistributionChart"
+            );
+
+
+        if (threatLevelDistributionCanvas) {
+
+            new Chart(
+                threatLevelDistributionCanvas,
+                {
+                    type: "doughnut",
+
+                    data: {
+
+                        labels: threatLevelLabels,
+
+                        datasets: [
+                            {
+                                label: "Threat Level",
+                                data: threatLevelValues,
+                                borderWidth: 1
+                            }
+                        ]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        plugins: {
+
+                            legend: {
+                                position: "right"
+                            },
+
+                            tooltip: {
+
+                                callbacks: {
+
+                                    label: function(context) {
+
+                                        const total =
+                                            context.dataset.data.reduce(
+                                                (sum, value) =>
+                                                    sum + value,
+                                                0
+                                            );
+
+                                        const percentage =
+                                            (
+                                                context.raw /
+                                                total *
+                                                100
+                                            ).toFixed(1);
+
+                                        return (
+                                            context.label +
+                                            ": " +
+                                            Number(
+                                                context.raw
+                                            ).toLocaleString() +
+                                            " (" +
+                                            percentage +
+                                            "%)"
+                                        );
+
+                                    }
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+        }
+
+
+        /* ==========================================
+           PREDICTION HISTORY TREND CHART
+        ========================================== */
+
+        const predictionHistory =
+            {{ prediction_history | tojson }};
+
+        console.log(
+            "Prediction History:",
+            predictionHistory
         );
 
-    }
+
+        const predictionHistoryCanvas =
+            document.getElementById(
+                "predictionHistoryChart"
+            );
+
+
+        if (predictionHistoryCanvas &&
+            predictionHistory.length > 0) {
+
+
+            const historyLabels =
+                predictionHistory.map(
+                    item => item.date
+                );
+
+
+            const totalRecords =
+                predictionHistory.map(
+                    item => item.total_records
+                );
+
+
+            const benignRecords =
+                predictionHistory.map(
+                    item => item.benign_records
+                );
+
+
+            const attackRecords =
+                predictionHistory.map(
+                    item => item.attack_records
+                );
+
+
+            console.log(
+                "History Labels:",
+                historyLabels
+            );
+
+            console.log(
+                "Total Records:",
+                totalRecords
+            );
+
+            console.log(
+                "Benign Records:",
+                benignRecords
+            );
+
+            console.log(
+                "Attack Records:",
+                attackRecords
+            );
+
+
+            new Chart(
+                predictionHistoryCanvas,
+                {
+                    type: "line",
+
+                    data: {
+
+                        labels: historyLabels,
+
+                        datasets: [
+
+                            {
+                                label: "Total Records",
+
+                                data: totalRecords,
+
+                                borderWidth: 3,
+
+                                tension: 0.3,
+
+                                fill: false,
+
+                                pointRadius: 4
+
+                            },
+
+                            {
+                                label: "Benign Traffic",
+
+                                data: benignRecords,
+
+                                borderWidth: 2,
+
+                                tension: 0.3,
+
+                                fill: false,
+
+                                pointRadius: 4
+
+                            },
+
+                            {
+                                label: "Threats Detected",
+
+                                data: attackRecords,
+
+                                borderWidth: 2,
+
+                                tension: 0.3,
+
+                                fill: false,
+
+                                pointRadius: 4
+
+                            }
+
+                        ]
+
+                    },
+
+                    options: {
+
+                        responsive: true,
+
+                        maintainAspectRatio: false,
+
+                        interaction: {
+
+                            mode: "index",
+
+                            intersect: false
+
+                        },
+
+                        plugins: {
+
+                            legend: {
+
+                                display: true,
+
+                                position: "top"
+
+                            },
+
+                            tooltip: {
+
+                                callbacks: {
+
+                                    label: function(context) {
+
+                                        return (
+                                            context.dataset.label +
+                                            ": " +
+                                            Number(
+                                                context.raw
+                                            ).toLocaleString()
+                                        );
+
+                                    }
+
+                                }
+
+                            }
+
+                        },
+
+                        scales: {
+
+                            x: {
+
+                                title: {
+
+                                    display: true,
+
+                                    text: "Prediction Report"
+
+                                },
+
+                                ticks: {
+
+                                    maxRotation: 45,
+
+                                    minRotation: 45
+
+                                }
+
+                            },
+
+                            y: {
+
+                                beginAtZero: true,
+
+                                title: {
+
+                                    display: true,
+
+                                    text: "Number of Records"
+
+                                },
+
+                                ticks: {
+
+                                    callback: function(value) {
+
+                                        return Number(
+                                            value
+                                        ).toLocaleString();
+
+                                    }
+
+                                }
+
+                            }
+
+                        }
+
+                    }
+
+                }
+            );
+
+
+        } else {
+
+            console.warn(
+                "Prediction history chart could not be created."
+            );
+
+        }
+
+
+    });
 
 </script>
 
 </body>
-
 </html>

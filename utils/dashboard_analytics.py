@@ -632,6 +632,158 @@ def load_threat_level_distribution():
         return []
 
 
+# ==========================================
+# Load Prediction History
+# ==========================================
+
+def load_prediction_history():
+
+    import glob
+    from datetime import datetime
+
+    result = []
+
+    report_files = glob.glob(
+        os.path.join(
+            REPORTS_FOLDER,
+            "prediction_report_*.csv"
+        )
+    )
+
+    if not report_files:
+        return result
+
+    # Sort reports from oldest to newest
+    report_files = sorted(
+        report_files,
+        key=os.path.getmtime
+    )
+
+    for report_file in report_files:
+
+        try:
+
+            df = pd.read_csv(report_file)
+
+            total_records = len(df)
+
+            # ------------------------------
+            # Benign / Attack Counts
+            # ------------------------------
+
+            benign_records = 0
+
+            if "Prediction" in df.columns:
+
+                benign_mask = (
+                    df["Prediction"]
+                    .astype(str)
+                    .str.upper()
+                    .eq("BENIGN")
+                )
+
+                benign_records = int(
+                    benign_mask.sum()
+                )
+
+            attack_records = (
+                total_records - benign_records
+            )
+
+            # ------------------------------
+            # Threat Level Counts
+            # ------------------------------
+
+            high_threats = 0
+            medium_threats = 0
+            low_threats = 0
+
+            if "Threat Level" in df.columns:
+
+                threat_levels = (
+                    df["Threat Level"]
+                    .astype(str)
+                    .str.strip()
+                )
+
+                high_threats = int(
+                    threat_levels.eq("High").sum()
+                )
+
+                medium_threats = int(
+                    threat_levels.eq("Medium").sum()
+                )
+
+                low_threats = int(
+                    threat_levels.eq("Low").sum()
+                )
+
+            # ------------------------------
+            # Extract report date
+            # ------------------------------
+
+            filename = os.path.basename(
+                report_file
+            )
+
+            timestamp_text = (
+                filename
+                .replace("prediction_report_", "")
+                .replace(".csv", "")
+            )
+
+            try:
+
+                report_datetime = datetime.strptime(
+                    timestamp_text,
+                    "%Y%m%d_%H%M%S"
+                )
+
+                report_date = report_datetime.strftime(
+                    "%Y-%m-%d %H:%M"
+                )
+
+            except ValueError:
+
+                report_date = datetime.fromtimestamp(
+                    os.path.getmtime(report_file)
+                ).strftime(
+                    "%Y-%m-%d %H:%M"
+                )
+
+            result.append({
+
+                "date": report_date,
+
+                "total_records":
+                    total_records,
+
+                "benign_records":
+                    benign_records,
+
+                "attack_records":
+                    attack_records,
+
+                "high_threats":
+                    high_threats,
+
+                "medium_threats":
+                    medium_threats,
+
+                "low_threats":
+                    low_threats
+            })
+
+        except Exception as e:
+
+            print(
+                "Unable to load prediction history:",
+                report_file,
+                e
+            )
+
+    return result
+
 
 # ==========================================
 # Load All Dashboard Analytics
@@ -658,6 +810,9 @@ def get_dashboard_analytics():
 
         "threat_level_distribution":
         load_threat_level_distribution(),
+
+        "prediction_history":
+            load_prediction_history(),
     }
 
 
