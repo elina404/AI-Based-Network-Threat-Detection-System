@@ -628,6 +628,501 @@
 </div>
 
 
+
+<!-- ==========================================
+     THREAT DETECTION HISTORY
+========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+        <i class="fas fa-shield-virus text-primary"></i>
+        Threat Detection History
+    </h4>
+
+    <p class="text-muted mb-4">
+        Historical trend of high, medium, and low
+        network threat detections.
+    </p>
+
+    {% if prediction_history %}
+
+        <div style="position: relative; height: 420px; width: 100%;">
+            <canvas id="threatDetectionHistoryChart"></canvas>
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+            No threat detection history is available yet.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- ==========================================
+     HISTORICAL PREDICTION SUMMARY
+========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+        <i class="fas fa-table text-primary"></i>
+        Historical Prediction Summary
+    </h4>
+
+    <p class="text-muted mb-4">
+        Detailed results from previous network traffic prediction reports.
+    </p>
+
+    {% if prediction_history %}
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-primary">
+
+                    <tr>
+                        <th>#</th>
+                        <th>Report Date</th>
+                        <th>Total</th>
+                        <th>Benign</th>
+                        <th>Attacks</th>
+                        <th>High</th>
+                        <th>Medium</th>
+                        <th>Low</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for item in prediction_history|reverse %}
+
+                    <tr>
+
+                        <td>
+                            {{ loop.index }}
+                        </td>
+
+                        <td>
+                            <strong>
+                                {{ item.date }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ "{:,}".format(item.total_records) }}
+                        </td>
+
+                        <td class="text-success">
+                            {{ "{:,}".format(item.benign_records) }}
+                        </td>
+
+                        <td class="text-danger">
+                            {{ "{:,}".format(item.attack_records) }}
+                        </td>
+
+                        <td class="text-danger">
+                            {{ "{:,}".format(item.high_threats) }}
+                        </td>
+
+                        <td class="text-warning">
+                            {{ "{:,}".format(item.medium_threats) }}
+                        </td>
+
+                        <td class="text-success">
+                            {{ "{:,}".format(item.low_threats) }}
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+            No historical prediction data is available.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- ==========================================
+     LATEST VS PREVIOUS COMPARISON
+========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+        <i class="fas fa-arrow-trend-up text-primary"></i>
+        Latest vs Previous Prediction
+    </h4>
+
+    <p class="text-muted mb-4">
+        Comparison between the latest prediction report
+        and the immediately previous report.
+    </p>
+
+    {% if prediction_comparison.available %}
+
+        <div class="row g-4">
+
+            <!-- Total Records -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-primary">
+                        <i class="fas fa-database"></i>
+                    </div>
+
+                    <div class="stat-number text-primary">
+                        {{ "{:,}".format(
+                            prediction_comparison.total.latest
+                        ) }}
+                    </div>
+
+                    <div class="stat-label">
+                        Total Records
+                    </div>
+
+                    <div class="mt-2">
+
+                        {% if prediction_comparison.total.change > 0 %}
+                            <span class="badge bg-success">
+                                ↑
+                                {{ "{:,}".format(
+                                    prediction_comparison.total.change
+                                ) }}
+                            </span>
+
+                        {% elif prediction_comparison.total.change < 0 %}
+                            <span class="badge bg-danger">
+                                ↓
+                                {{ "{:,}".format(
+                                    prediction_comparison.total.change|abs
+                                ) }}
+                            </span>
+
+                        {% else %}
+                            <span class="badge bg-secondary">
+                                No Change
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Threats -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-danger">
+                        <i class="fas fa-triangle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-danger">
+                        {{ "{:,}".format(
+                            prediction_comparison.attacks.latest
+                        ) }}
+                    </div>
+
+                    <div class="stat-label">
+                        Threats Detected
+                    </div>
+
+                    <div class="mt-2">
+
+                        {% if prediction_comparison.attacks.change > 0 %}
+                            <span class="badge bg-danger">
+                                ↑
+                                {{ "{:,}".format(
+                                    prediction_comparison.attacks.change
+                                ) }}
+                            </span>
+
+                        {% elif prediction_comparison.attacks.change < 0 %}
+                            <span class="badge bg-success">
+                                ↓
+                                {{ "{:,}".format(
+                                    prediction_comparison.attacks.change|abs
+                                ) }}
+                            </span>
+
+                        {% else %}
+                            <span class="badge bg-secondary">
+                                No Change
+                            </span>
+                        {% endif %}
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- High -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-danger">
+                        <i class="fas fa-circle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-danger">
+                        {{ "{:,}".format(
+                            prediction_comparison.high_threats.latest
+                        ) }}
+                    </div>
+
+                    <div class="stat-label">
+                        High Threats
+                    </div>
+
+                    <div class="mt-2">
+
+                        <span class="badge bg-secondary">
+                            Change:
+                            {{ "{:+,}".format(
+                                prediction_comparison.high_threats.change
+                            ) }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Medium -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-warning">
+                        <i class="fas fa-circle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-warning">
+                        {{ "{:,}".format(
+                            prediction_comparison.medium_threats.latest
+                        ) }}
+                    </div>
+
+                    <div class="stat-label">
+                        Medium Threats
+                    </div>
+
+                    <div class="mt-2">
+
+                        <span class="badge bg-secondary">
+                            Change:
+                            {{ "{:+,}".format(
+                                prediction_comparison.medium_threats.change
+                            ) }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-info">
+            At least two prediction reports are required
+            to compare prediction results.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+
+<!-- ==========================================
+     THREAT RATE ANALYSIS
+========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+        <i class="fas fa-percent text-primary"></i>
+        Threat Rate Analysis
+    </h4>
+
+    <p class="text-muted mb-4">
+        Percentage distribution of benign traffic and detected
+        threats in the latest prediction.
+    </p>
+
+    {% if latest_prediction.total_records > 0 %}
+
+        <div class="row g-4">
+
+            <!-- Attack Rate -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-danger">
+                        <i class="fas fa-triangle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-danger">
+
+                        {{
+                            "%.2f"|format(
+                                (
+                                    latest_prediction.attack_records
+                                    /
+                                    latest_prediction.total_records
+                                ) * 100
+                            )
+                        }}%
+
+                    </div>
+
+                    <div class="stat-label">
+                        Attack Rate
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Benign Rate -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-success">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+
+                    <div class="stat-number text-success">
+
+                        {{
+                            "%.2f"|format(
+                                (
+                                    latest_prediction.benign_records
+                                    /
+                                    latest_prediction.total_records
+                                ) * 100
+                            )
+                        }}%
+
+                    </div>
+
+                    <div class="stat-label">
+                        Benign Rate
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- High Threat Rate -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-danger">
+                        <i class="fas fa-circle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-danger">
+
+                        {{
+                            "%.2f"|format(
+                                (
+                                    latest_prediction.high_threats
+                                    /
+                                    latest_prediction.total_records
+                                ) * 100
+                            )
+                        }}%
+
+                    </div>
+
+                    <div class="stat-label">
+                        High Threat Rate
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Medium Threat Rate -->
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-warning">
+                        <i class="fas fa-circle-exclamation"></i>
+                    </div>
+
+                    <div class="stat-number text-warning">
+
+                        {{
+                            "%.2f"|format(
+                                (
+                                    latest_prediction.medium_threats
+                                    /
+                                    latest_prediction.total_records
+                                ) * 100
+                            )
+                        }}%
+
+                    </div>
+
+                    <div class="stat-label">
+                        Medium Threat Rate
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+            No prediction data is available for rate analysis.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
     <!-- ==========================================
          ROC-AUC PERFORMANCE
     =========================================== -->
@@ -1820,6 +2315,250 @@
 
 
     });
+
+
+
+/* ==========================================
+THREAT DETECTION HISTORY CHART
+========================================== */
+
+const threatHistory =
+    {{ prediction_history | tojson }};
+
+
+console.log(
+    "Threat Detection History:",
+    threatHistory
+);
+
+
+const threatDetectionHistoryCanvas =
+    document.getElementById(
+        "threatDetectionHistoryChart"
+    );
+
+
+if (
+    threatDetectionHistoryCanvas &&
+    threatHistory.length > 0
+) {
+
+    const threatHistoryLabels =
+        threatHistory.map(
+            item => item.date
+        );
+
+
+    const highThreatValues =
+        threatHistory.map(
+            item => item.high_threats
+        );
+
+
+    const mediumThreatValues =
+        threatHistory.map(
+            item => item.medium_threats
+        );
+
+
+    const lowThreatValues =
+        threatHistory.map(
+            item => item.low_threats
+        );
+
+
+    console.log(
+        "High Threats:",
+        highThreatValues
+    );
+
+    console.log(
+        "Medium Threats:",
+        mediumThreatValues
+    );
+
+    console.log(
+        "Low Threats:",
+        lowThreatValues
+    );
+
+
+    new Chart(
+        threatDetectionHistoryCanvas,
+        {
+
+            type: "line",
+
+            data: {
+
+                labels:
+                    threatHistoryLabels,
+
+                datasets: [
+
+                    {
+                        label: "High Threats",
+
+                        data:
+                            highThreatValues,
+
+                        borderWidth: 3,
+
+                        tension: 0.3,
+
+                        fill: false,
+
+                        pointRadius: 4
+                    },
+
+                    {
+                        label: "Medium Threats",
+
+                        data:
+                            mediumThreatValues,
+
+                        borderWidth: 3,
+
+                        tension: 0.3,
+
+                        fill: false,
+
+                        pointRadius: 4
+                    },
+
+                    {
+                        label: "Low Threats",
+
+                        data:
+                            lowThreatValues,
+
+                        borderWidth: 3,
+
+                        tension: 0.3,
+
+                        fill: false,
+
+                        pointRadius: 4
+                    }
+
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                interaction: {
+
+                    mode: "index",
+
+                    intersect: false
+
+                },
+
+                plugins: {
+
+                    legend: {
+
+                        display: true,
+
+                        position: "top"
+
+                    },
+
+                    tooltip: {
+
+                        callbacks: {
+
+                            label:
+                                function (context) {
+
+                                    return (
+                                        context.dataset.label +
+                                        ": " +
+                                        Number(
+                                            context.raw
+                                        ).toLocaleString()
+                                    );
+
+                                }
+
+                        }
+
+                    }
+
+                },
+
+                scales: {
+
+                    x: {
+
+                        title: {
+
+                            display: true,
+
+                            text:
+                                "Prediction Report"
+
+                        },
+
+                        ticks: {
+
+                            maxRotation: 45,
+
+                            minRotation: 45
+
+                        }
+
+                    },
+
+                    y: {
+
+                        beginAtZero: true,
+
+                        title: {
+
+                            display: true,
+
+                            text:
+                                "Number of Threats"
+
+                        },
+
+                        ticks: {
+
+                            callback:
+                                function (value) {
+
+                                    return Number(
+                                        value
+                                    ).toLocaleString();
+
+                                }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
+    );
+
+} else {
+
+    console.warn(
+        "Threat detection history chart could not be created."
+    );
+
+}
+
+
 
 </script>
 

@@ -785,6 +785,103 @@ def load_prediction_history():
     return result
 
 
+
+# ==========================================
+# Load Latest vs Previous Prediction Comparison
+# ==========================================
+
+def load_prediction_comparison():
+
+    history = load_prediction_history()
+
+    result = {
+        "available": False,
+
+        "latest_date": "",
+        "previous_date": "",
+
+        "total": {
+            "latest": 0,
+            "previous": 0,
+            "change": 0
+        },
+
+        "attacks": {
+            "latest": 0,
+            "previous": 0,
+            "change": 0
+        },
+
+        "high_threats": {
+            "latest": 0,
+            "previous": 0,
+            "change": 0
+        },
+
+        "medium_threats": {
+            "latest": 0,
+            "previous": 0,
+            "change": 0
+        },
+
+        "low_threats": {
+            "latest": 0,
+            "previous": 0,
+            "change": 0
+        }
+    }
+
+    # Need at least two reports
+    if len(history) < 2:
+        return result
+
+    previous = history[-2]
+    latest = history[-1]
+
+    result["available"] = True
+
+    result["latest_date"] = latest["date"]
+    result["previous_date"] = previous["date"]
+
+    result["total"]["latest"] = latest["total_records"]
+    result["total"]["previous"] = previous["total_records"]
+    result["total"]["change"] = (
+        latest["total_records"]
+        - previous["total_records"]
+    )
+
+    result["attacks"]["latest"] = latest["attack_records"]
+    result["attacks"]["previous"] = previous["attack_records"]
+    result["attacks"]["change"] = (
+        latest["attack_records"]
+        - previous["attack_records"]
+    )
+
+    result["high_threats"]["latest"] = latest["high_threats"]
+    result["high_threats"]["previous"] = previous["high_threats"]
+    result["high_threats"]["change"] = (
+        latest["high_threats"]
+        - previous["high_threats"]
+    )
+
+    result["medium_threats"]["latest"] = latest["medium_threats"]
+    result["medium_threats"]["previous"] = previous["medium_threats"]
+    result["medium_threats"]["change"] = (
+        latest["medium_threats"]
+        - previous["medium_threats"]
+    )
+
+    result["low_threats"]["latest"] = latest["low_threats"]
+    result["low_threats"]["previous"] = previous["low_threats"]
+    result["low_threats"]["change"] = (
+        latest["low_threats"]
+        - previous["low_threats"]
+    )
+
+    return result
+
+
+
 # ==========================================
 # Load All Dashboard Analytics
 # ==========================================
@@ -813,6 +910,9 @@ def get_dashboard_analytics():
 
         "prediction_history":
             load_prediction_history(),
+
+        "prediction_comparison":
+            load_prediction_comparison()
     }
 
 
