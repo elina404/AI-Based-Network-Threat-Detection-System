@@ -1436,6 +1436,108 @@
 
 
 <!-- ==========================================
+     ATTACK TYPE RISK RANKING
+========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+
+        <i class="fas fa-ranking-star text-primary"></i>
+        Attack Type Risk Ranking
+
+    </h4>
+
+    <p class="text-muted mb-4">
+        Ranked prediction classes from the latest network
+        traffic analysis with assigned risk levels.
+    </p>
+
+
+    {% if attack_risk_ranking %}
+
+        <div class="table-responsive">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-primary">
+
+                    <tr>
+                        <th>Rank</th>
+                        <th>Attack / Traffic Type</th>
+                        <th>Records</th>
+                        <th>Risk Level</th>
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for item in attack_risk_ranking %}
+
+                    <tr>
+
+                        <td>
+                            <strong>
+                                {{ loop.index }}
+                            </strong>
+                        </td>
+
+                        <td>
+                            {{ item.attack_type }}
+                        </td>
+
+                        <td>
+                            {{ "{:,}".format(item.count) }}
+                        </td>
+
+                        <td>
+
+                            {% if item.risk_level == "High" %}
+
+                                <span class="badge bg-danger">
+                                    High
+                                </span>
+
+                            {% elif item.risk_level == "Medium" %}
+
+                                <span class="badge bg-warning text-dark">
+                                    Medium
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-success">
+                                    Low
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    {% else %}
+
+        <div class="alert alert-warning">
+            No attack risk ranking data is available.
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+
+<!-- ==========================================
      THREAT LEVEL DISTRIBUTION
 =========================================== -->
 

@@ -545,6 +545,88 @@ def load_attack_distribution():
         return []
 
 
+# ==========================================
+# Load Attack Type Risk Ranking
+# ==========================================
+
+def load_attack_risk_ranking():
+
+    import glob
+
+    result = []
+
+    report_files = glob.glob(
+        os.path.join(
+            REPORTS_FOLDER,
+            "prediction_report_*.csv"
+        )
+    )
+
+    if not report_files:
+        return result
+
+    # Select latest prediction report
+    latest_report = max(
+        report_files,
+        key=os.path.getmtime
+    )
+
+    try:
+
+        df = pd.read_csv(latest_report)
+
+        if "Prediction" not in df.columns:
+            return result
+
+        # Count each prediction class
+        distribution = (
+            df["Prediction"]
+            .astype(str)
+            .str.strip()
+            .value_counts()
+        )
+
+        for label, count in distribution.items():
+
+            label_upper = str(label).upper()
+
+            # Assign risk level
+            if label_upper == "BENIGN":
+                risk_level = "Low"
+
+            elif any(
+                keyword in label_upper
+                for keyword in [
+                    "DOS",
+                    "DDOS",
+                    "PORTSCAN",
+                    "BOT",
+                    "BRUTE FORCE"
+                ]
+            ):
+                risk_level = "High"
+
+            else:
+                risk_level = "Medium"
+
+            result.append({
+                "attack_type": str(label),
+                "count": int(count),
+                "risk_level": risk_level
+            })
+
+        return result
+
+    except Exception as e:
+
+        print(
+            "Unable to load attack risk ranking:",
+            e
+        )
+
+        return []
+
+
 
 # ==========================================
 # Load Threat Level Distribution
@@ -904,6 +986,9 @@ def get_dashboard_analytics():
 
         "attack_distribution":
             load_attack_distribution(), 
+
+        "attack_risk_ranking":
+            load_attack_risk_ranking(),
 
         "threat_level_distribution":
         load_threat_level_distribution(),
