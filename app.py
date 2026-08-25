@@ -64,6 +64,7 @@ def analytics():
         latest_prediction=dashboard_data["latest_prediction"],
         attack_distribution=dashboard_data["attack_distribution"],
         attack_risk_ranking=dashboard_data["attack_risk_ranking"],
+        confidence_review=dashboard_data["confidence_review"],
         threat_level_distribution=dashboard_data["threat_level_distribution"],
         prediction_history=dashboard_data["prediction_history"],
         prediction_comparison=dashboard_data["prediction_comparison"]

@@ -627,6 +627,121 @@ def load_attack_risk_ranking():
         return []
 
 
+# ==========================================
+# Load Confidence & Review Analysis
+# ==========================================
+
+def load_confidence_review_analysis():
+
+    import glob
+
+    result = {
+        "available": False,
+
+        "total_records": 0,
+
+        "confidence_distribution": [],
+
+        "review_required": 0,
+
+        "review_not_required": 0
+    }
+
+    report_files = glob.glob(
+        os.path.join(
+            REPORTS_FOLDER,
+            "prediction_report_*.csv"
+        )
+    )
+
+    if not report_files:
+        return result
+
+    # Select latest prediction report
+    latest_report = max(
+        report_files,
+        key=os.path.getmtime
+    )
+
+    try:
+
+        df = pd.read_csv(latest_report)
+
+        result["total_records"] = len(df)
+
+        if "Confidence Status" not in df.columns:
+            print(
+                "Confidence Status column not found."
+            )
+            return result
+
+        # ------------------------------------------
+        # Confidence Status Distribution
+        # ------------------------------------------
+
+        confidence_distribution = (
+            df["Confidence Status"]
+            .astype(str)
+            .str.strip()
+            .value_counts()
+        )
+
+        for status, count in confidence_distribution.items():
+
+            result["confidence_distribution"].append({
+                "status": str(status),
+                "count": int(count)
+            })
+
+        # ------------------------------------------
+        # Review Required Analysis
+        # ------------------------------------------
+
+        if "Review Required" in df.columns:
+
+            review_values = (
+                df["Review Required"]
+                .astype(str)
+                .str.strip()
+                .str.lower()
+            )
+
+            review_required_mask = review_values.isin([
+                "yes",
+                "true",
+                "1",
+                "required"
+            ])
+
+            review_not_required_mask = review_values.isin([
+                "no",
+                "false",
+                "0",
+                "not required"
+            ])
+
+            result["review_required"] = int(
+                review_required_mask.sum()
+            )
+
+            result["review_not_required"] = int(
+                review_not_required_mask.sum()
+            )
+
+        result["available"] = True
+
+        return result
+
+    except Exception as e:
+
+        print(
+            "Unable to load confidence review analysis:",
+            e
+        )
+
+        return result
+
+
 
 # ==========================================
 # Load Threat Level Distribution
@@ -989,6 +1104,9 @@ def get_dashboard_analytics():
 
         "attack_risk_ranking":
             load_attack_risk_ranking(),
+
+        "confidence_review":
+            load_confidence_review_analysis(),
 
         "threat_level_distribution":
         load_threat_level_distribution(),

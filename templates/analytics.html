@@ -1536,6 +1536,271 @@
 </div>
 
 
+<!-- ==========================================
+     CONFIDENCE & REVIEW ANALYSIS
+========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+
+        <i class="fas fa-user-shield text-primary"></i>
+        Confidence & Review Analysis
+
+    </h4>
+
+    <p class="text-muted mb-4">
+
+        Analysis of prediction confidence and records
+        requiring analyst review from the latest report.
+
+    </p>
+
+
+    {% if confidence_review.available %}
+
+        <!-- Summary Cards -->
+
+        <div class="row g-4">
+
+            <!-- Total Records -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-primary">
+                        <i class="fas fa-database"></i>
+                    </div>
+
+                    <div class="stat-number text-primary">
+
+                        {{
+                            "{:,}".format(
+                                confidence_review.total_records
+                            )
+                        }}
+
+                    </div>
+
+                    <div class="stat-label">
+                        Total Records
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Review Required -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-danger">
+                        <i class="fas fa-user-check"></i>
+                    </div>
+
+                    <div class="stat-number text-danger">
+
+                        {{
+                            "{:,}".format(
+                                confidence_review.review_required
+                            )
+                        }}
+
+                    </div>
+
+                    <div class="stat-label">
+                        Review Required
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Review Not Required -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-success">
+                        <i class="fas fa-circle-check"></i>
+                    </div>
+
+                    <div class="stat-number text-success">
+
+                        {{
+                            "{:,}".format(
+                                confidence_review.review_not_required
+                            )
+                        }}
+
+                    </div>
+
+                    <div class="stat-label">
+                        No Review Required
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- Review Rate -->
+
+            <div class="col-md-6 col-lg-3">
+
+                <div class="metric-card text-center">
+
+                    <div class="icon-box text-warning">
+                        <i class="fas fa-percent"></i>
+                    </div>
+
+                    <div class="stat-number text-warning">
+
+                        {% if confidence_review.total_records > 0 %}
+
+                            {{
+                                "%.2f"|format(
+                                    (
+                                        confidence_review.review_required
+                                        /
+                                        confidence_review.total_records
+                                    ) * 100
+                                )
+                            }}%
+
+                        {% else %}
+
+                            0.00%
+
+                        {% endif %}
+
+                    </div>
+
+                    <div class="stat-label">
+                        Review Rate
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Confidence Distribution -->
+
+        <div class="mt-4">
+
+            <h6 class="fw-bold mb-3">
+                Confidence Status Distribution
+            </h6>
+
+            <div
+                style="
+                    position: relative;
+                    height: 350px;
+                    width: 100%;
+                "
+            >
+                <canvas
+                    id="confidenceDistributionChart"
+                ></canvas>
+            </div>
+
+        </div>
+
+
+        <!-- Confidence Table -->
+
+        <div class="table-responsive mt-4">
+
+            <table class="table table-hover align-middle">
+
+                <thead class="table-primary">
+
+                    <tr>
+
+                        <th>
+                            Confidence Status
+                        </th>
+
+                        <th>
+                            Records
+                        </th>
+
+                        <th>
+                            Percentage
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+                <tbody>
+
+                    {% for item in confidence_review.confidence_distribution %}
+
+                    <tr>
+
+                        <td>
+                            {{ item.status }}
+                        </td>
+
+                        <td>
+                            {{ "{:,}".format(item.count) }}
+                        </td>
+
+                        <td>
+
+                            {% if confidence_review.total_records > 0 %}
+
+                                {{
+                                    "%.2f"|format(
+                                        (
+                                            item.count
+                                            /
+                                            confidence_review.total_records
+                                        ) * 100
+                                    )
+                                }}%
+
+                            {% else %}
+
+                                0.00%
+
+                            {% endif %}
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+
+    {% else %}
+
+        <div class="alert alert-warning">
+
+            Confidence and review data is not available.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
 
 <!-- ==========================================
      THREAT LEVEL DISTRIBUTION
@@ -2656,6 +2921,139 @@ if (
 
     console.warn(
         "Threat detection history chart could not be created."
+    );
+
+}
+
+
+/* ==========================================
+   CONFIDENCE DISTRIBUTION CHART
+========================================== */
+
+const confidenceReview =
+    {{ confidence_review | tojson }};
+
+
+const confidenceCanvas =
+    document.getElementById(
+        "confidenceDistributionChart"
+    );
+
+
+if (
+    confidenceCanvas &&
+    confidenceReview &&
+    confidenceReview.confidence_distribution
+) {
+
+    const confidenceLabels =
+        confidenceReview.confidence_distribution.map(
+            item => item.status
+        );
+
+
+    const confidenceValues =
+        confidenceReview.confidence_distribution.map(
+            item => item.count
+        );
+
+
+    console.log(
+        "Confidence Status:",
+        confidenceLabels
+    );
+
+    console.log(
+        "Confidence Counts:",
+        confidenceValues
+    );
+
+
+    new Chart(
+        confidenceCanvas,
+        {
+
+            type: "doughnut",
+
+            data: {
+
+                labels: confidenceLabels,
+
+                datasets: [
+                    {
+
+                        label:
+                            "Confidence Status",
+
+                        data:
+                            confidenceValues,
+
+                        borderWidth: 1
+
+                    }
+                ]
+
+            },
+
+            options: {
+
+                responsive: true,
+
+                maintainAspectRatio: false,
+
+                plugins: {
+
+                    legend: {
+
+                        position: "right"
+
+                    },
+
+                    tooltip: {
+
+                        callbacks: {
+
+                            label:
+                                function(context) {
+
+                                    const total =
+                                        context.dataset.data.reduce(
+                                            (sum, value) =>
+                                                sum + value,
+                                            0
+                                        );
+
+
+                                    const percentage =
+                                        (
+                                            context.raw /
+                                            total *
+                                            100
+                                        ).toFixed(2);
+
+
+                                    return (
+                                        context.label +
+                                        ": " +
+                                        Number(
+                                            context.raw
+                                        ).toLocaleString() +
+                                        " (" +
+                                        percentage +
+                                        "%)"
+                                    );
+
+                                }
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+        }
     );
 
 }
