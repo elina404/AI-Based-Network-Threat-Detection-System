@@ -1845,6 +1845,249 @@
 
 
 <!-- ==========================================
+     SOC ANALYST SUMMARY
+========================================== -->
+
+<div class="section-card">
+
+    <h4 class="section-title mb-2">
+
+        <i class="fas fa-user-shield text-primary"></i>
+
+        SOC Analyst Summary
+
+    </h4>
+
+    <p class="text-muted mb-4">
+
+        Current analyst workload and alert triage status.
+
+    </p>
+
+
+    <div class="row g-4">
+
+
+        <!-- Pending Alerts -->
+
+        <div class="col-md-3">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-warning">
+
+                    <i class="fas fa-clock"></i>
+
+                </div>
+
+                <div class="stat-number text-warning">
+
+                    {{ analyst_stats.pending_alerts }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Pending Alerts
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Critical Pending -->
+
+        <div class="col-md-3">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-danger">
+
+                    <i class="fas fa-triangle-exclamation"></i>
+
+                </div>
+
+                <div class="stat-number text-danger">
+
+                    {{ analyst_stats.critical_pending }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Critical Pending
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- High Pending -->
+
+        <div class="col-md-3">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-danger">
+
+                    <i class="fas fa-bell"></i>
+
+                </div>
+
+                <div class="stat-number text-danger">
+
+                    {{ analyst_stats.high_pending }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    High Pending
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Medium Pending -->
+
+        <div class="col-md-3">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-warning">
+
+                    <i class="fas fa-circle-exclamation"></i>
+
+                </div>
+
+                <div class="stat-number text-warning">
+
+                    {{ analyst_stats.medium_pending }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Medium Pending
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+    <!-- ==========================================
+         Completed Analyst Actions
+    ========================================== -->
+
+    <div class="row g-4 mt-1">
+
+
+        <!-- Confirmed Threats -->
+
+        <div class="col-md-4">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-danger">
+
+                    <i class="fas fa-shield-virus"></i>
+
+                </div>
+
+                <div class="stat-number text-danger">
+
+                    {{ analyst_stats.confirmed_threats }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Confirmed Threats
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- False Positives -->
+
+        <div class="col-md-4">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-success">
+
+                    <i class="fas fa-circle-check"></i>
+
+                </div>
+
+                <div class="stat-number text-success">
+
+                    {{ analyst_stats.false_positives }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    False Positives
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Reviewed -->
+
+        <div class="col-md-4">
+
+            <div class="metric-card text-center">
+
+                <div class="icon-box text-primary">
+
+                    <i class="fas fa-clipboard-check"></i>
+
+                </div>
+
+                <div class="stat-number text-primary">
+
+                    {{ analyst_stats.reviewed_alerts }}
+
+                </div>
+
+                <div class="stat-label">
+
+                    Reviewed Alerts
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+</div>
+
+
+
+<!-- ==========================================
      LATEST PREDICTION
 =========================================== -->
 

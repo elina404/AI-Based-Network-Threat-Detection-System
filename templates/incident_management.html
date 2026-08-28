@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Incident Management | AI Threat Detection System
+    </title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+
+        body {
+            background: #f4f7fb;
+            font-family: Arial, sans-serif;
+        }
+
+        .navbar {
+            background: #111827;
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            color: white !important;
+        }
+
+        .nav-link {
+            color: #d1d5db !important;
+        }
+
+        .nav-link:hover {
+            color: white !important;
+        }
+
+        .page-header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        .page-header h2 {
+            font-weight: 700;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        .stat-title {
+            color: #6b7280;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .stat-number {
+            font-size: 30px;
+            font-weight: 700;
+        }
+
+        .total-number {
+            color: #2563eb;
+        }
+
+        .open-number {
+            color: #ca8a04;
+        }
+
+        .investigating-number {
+            color: #7c3aed;
+        }
+
+        .resolved-number {
+            color: #16a34a;
+        }
+
+        .critical-number {
+            color: #dc2626;
+        }
+
+        .incident-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+
+        .table {
+            vertical-align: middle;
+        }
+
+        .table thead th {
+            background: #111827;
+            color: white;
+            white-space: nowrap;
+        }
+
+        .incident-id {
+            font-weight: 700;
+            color: #1d4ed8;
+            white-space: nowrap;
+        }
+
+        .priority-badge,
+        .status-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .priority-critical {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .priority-high {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+
+        .priority-medium {
+            background: #fef9c3;
+            color: #a16207;
+        }
+
+        .priority-low {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .status-open {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-investigating {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .status-resolved {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 70px 20px;
+            color: #6b7280;
+        }
+
+        .notes-box {
+            min-width: 220px;
+        }
+
+        @media (max-width: 768px) {
+
+            .incident-card {
+                padding: 15px;
+            }
+
+            .table {
+                font-size: 13px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- =====================================================
+     Navigation
+     ===================================================== -->
+
+<nav class="navbar navbar-expand-lg">
+
+    <div class="container-fluid px-4">
+
+        <a
+            class="navbar-brand"
+            href="/"
+        >
+            AI Threat Detection System
+        </a>
+
+        <div>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/"
+            >
+                Home
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/predict"
+            >
+                Prediction
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/analytics"
+            >
+                Analytics
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/history"
+            >
+                History
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/analyst-queue"
+            >
+                Analyst Queue
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/incident-management"
+            >
+                Incidents
+            </a>
+
+        </div>
+
+    </div>
+
+</nav>
+
+
+<!-- =====================================================
+     Main Content
+     ===================================================== -->
+
+<div class="container-fluid px-4 py-4">
+
+
+    <!-- Header -->
+
+    <div class="page-header">
+
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+            <div>
+
+                <h2>
+                    Incident Management
+                </h2>
+
+                <p class="text-muted mb-0">
+                    Manage confirmed security incidents created from analyst triage.
+                </p>
+
+            </div>
+
+            <div>
+
+                <a
+                    href="/analyst-queue"
+                    class="btn btn-outline-primary"
+                >
+                    Analyst Queue
+                </a>
+
+                <a
+                    href="/incident-management"
+                    class="btn btn-primary"
+                >
+                    Refresh
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         Statistics
+         ================================================= -->
+
+    <div class="row g-4 mb-4">
+
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    Total Incidents
+                </div>
+
+                <div class="stat-number total-number">
+                    {{ total_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    Open
+                </div>
+
+                <div class="stat-number open-number">
+                    {{ open_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    Investigating
+                </div>
+
+                <div class="stat-number investigating-number">
+                    {{ investigating_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    Resolved
+                </div>
+
+                <div class="stat-number resolved-number">
+                    {{ resolved_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+    </div>
+
+
+    <!-- Critical summary -->
+
+    <div class="row g-4 mb-4">
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    Critical Incidents
+                </div>
+
+                <div class="stat-number critical-number">
+                    {{ critical_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         Incident Table
+         ================================================= -->
+
+    <div class="incident-card">
+
+        <div class="d-flex justify-content-between align-items-center mb-4">
+
+            <div>
+
+                <h4 class="mb-1">
+                    Security Incidents
+                </h4>
+
+                <p class="text-muted mb-0">
+                    Incidents confirmed by a SOC analyst.
+                </p>
+
+            </div>
+
+            <span class="badge bg-dark">
+                {{ incidents|length }} Incidents
+            </span>
+
+        </div>
+
+
+        {% if incidents %}
+
+        <div class="table-responsive">
+
+            <table class="table table-hover">
+
+                <thead>
+
+                    <tr>
+
+                        <th>
+                            Incident ID
+                        </th>
+
+                        <th>
+                            Prediction
+                        </th>
+
+                        <th>
+                            Threat
+                        </th>
+
+                        <th>
+                            Confidence
+                        </th>
+
+                        <th>
+                            Priority
+                        </th>
+
+                        <th>
+                            Status
+                        </th>
+
+                        <th>
+                            Created
+                        </th>
+
+                        <th>
+                            Analyst Notes
+                        </th>
+
+                        <th>
+                            Update
+                        </th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody>
+
+                {% for incident in incidents %}
+
+                    <tr>
+
+                        <td>
+
+                            <span class="incident-id">
+                                {{ incident["Incident ID"] }}
+                            </span>
+
+                        </td>
+
+
+                        <td>
+
+                            <strong>
+                                {{ incident["Prediction"] }}
+                            </strong>
+
+                        </td>
+
+
+                        <td>
+
+                            {{ incident["Threat Level"] }}
+
+                        </td>
+
+
+                        <td>
+
+                            {{ incident["Confidence"] }}%
+
+                        </td>
+
+
+                        <td>
+
+                            {% if incident["Alert Priority"] == "Critical" %}
+
+                                <span class="priority-badge priority-critical">
+                                    CRITICAL
+                                </span>
+
+                            {% elif incident["Alert Priority"] == "High" %}
+
+                                <span class="priority-badge priority-high">
+                                    HIGH
+                                </span>
+
+                            {% elif incident["Alert Priority"] == "Medium" %}
+
+                                <span class="priority-badge priority-medium">
+                                    MEDIUM
+                                </span>
+
+                            {% else %}
+
+                                <span class="priority-badge priority-low">
+                                    LOW
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+
+                            {% if incident["Status"] == "Open" %}
+
+                                <span class="status-badge status-open">
+                                    Open
+                                </span>
+
+                            {% elif incident["Status"] == "Investigating" %}
+
+                                <span class="status-badge status-investigating">
+                                    Investigating
+                                </span>
+
+                            {% else %}
+
+                                <span class="status-badge status-resolved">
+                                    Resolved
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                        <td>
+
+                            <small>
+                                {{ incident["Created At"] }}
+                            </small>
+
+                        </td>
+
+
+                        <td>
+
+                            <form
+                                method="POST"
+                                action="/update-incident"
+                            >
+
+                                <input
+                                    type="hidden"
+                                    name="incident_id"
+                                    value="{{ incident['Incident ID'] }}"
+                                >
+
+                                <textarea
+                                    name="notes"
+                                    class="form-control notes-box"
+                                    rows="2"
+                                    placeholder="Investigation notes..."
+                                >{{ incident["Analyst Notes"] }}</textarea>
+
+                        </td>
+
+
+                        <td>
+
+                                <select
+                                    name="status"
+                                    class="form-select mb-2"
+                                >
+
+                                    <option
+                                        value="Open"
+                                        {% if incident["Status"] == "Open" %}selected{% endif %}
+                                    >
+                                        Open
+                                    </option>
+
+                                    <option
+                                        value="Investigating"
+                                        {% if incident["Status"] == "Investigating" %}selected{% endif %}
+                                    >
+                                        Investigating
+                                    </option>
+
+                                    <option
+                                        value="Resolved"
+                                        {% if incident["Status"] == "Resolved" %}selected{% endif %}
+                                    >
+                                        Resolved
+                                    </option>
+
+                                </select>
+
+                                <button
+                                    type="submit"
+                                    class="btn btn-sm btn-primary w-100"
+                                >
+                                    Update
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+        {% else %}
+
+        <div class="empty-state">
+
+            <h4>
+                No Security Incidents
+            </h4>
+
+            <p>
+                No alerts have been confirmed as threats yet.
+            </p>
+
+            <p>
+                Confirm a threat from the Analyst Queue to create an incident.
+            </p>
+
+            <a
+                href="/analyst-queue?all=1"
+                class="btn btn-primary"
+            >
+                Open Analyst Queue
+            </a>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+
+</div>
+
+
+</body>
+
+</html>

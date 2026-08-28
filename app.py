@@ -1,5 +1,5 @@
 from expected_columns import EXPECTED_COLUMNS
-from flask import Flask, render_template, request, send_file
+from flask import Flask, render_template, request, send_file, redirect, url_for
 import pandas as pd
 import joblib
 import os
@@ -12,6 +12,684 @@ from utils.dashboard_analytics import get_dashboard_analytics
 # =====================================================
 
 app = Flask(__name__)
+
+# =====================================================
+# Analyst Action Storage
+# =====================================================
+
+ANALYST_ACTION_FILE = os.path.join(
+    "reports",
+    "analyst_actions.csv"
+)
+
+
+# =====================================================
+# Incident Management Storage
+# =====================================================
+
+INCIDENT_FILE = os.path.join(
+    "reports",
+    "incidents.csv"
+)
+
+INCIDENT_COLUMNS = [
+    "Incident ID",
+    "Report",
+    "Row",
+    "Prediction",
+    "Threat Level",
+    "Confidence",
+    "Alert Priority",
+    "Status",
+    "Created At",
+    "Updated At",
+    "Analyst Notes"
+]
+
+
+def load_incidents():
+    """
+    Load incident records from reports/incidents.csv.
+    All incident fields are loaded as strings so that
+    Analyst Notes can safely contain text.
+    """
+
+    os.makedirs("reports", exist_ok=True)
+
+    if not os.path.isfile(INCIDENT_FILE):
+        incidents_df = pd.DataFrame(
+            columns=INCIDENT_COLUMNS
+        )
+
+        incidents_df.to_csv(
+            INCIDENT_FILE,
+            index=False
+        )
+
+        return incidents_df
+
+    try:
+
+        incidents_df = pd.read_csv(
+            INCIDENT_FILE,
+            dtype=str,
+            keep_default_na=False
+        )
+
+        # Make sure every expected column exists
+        for column in INCIDENT_COLUMNS:
+
+            if column not in incidents_df.columns:
+
+                incidents_df[column] = ""
+
+        # Keep only the expected columns
+        incidents_df = incidents_df[
+            INCIDENT_COLUMNS
+        ]
+
+        # Explicitly make every column string
+        for column in INCIDENT_COLUMNS:
+
+            incidents_df[column] = (
+                incidents_df[column]
+                .astype(str)
+            )
+
+        return incidents_df
+
+    except Exception as e:
+
+        print(
+            "Unable to load incidents:",
+            e
+        )
+
+        return pd.DataFrame(
+            columns=INCIDENT_COLUMNS
+        )
+
+
+
+def save_incidents(incidents_df):
+    """
+    Save the complete incident table.
+    """
+    os.makedirs("reports", exist_ok=True)
+
+    for column in INCIDENT_COLUMNS:
+        if column not in incidents_df.columns:
+            incidents_df[column] = ""
+
+    incidents_df = incidents_df[INCIDENT_COLUMNS]
+
+    incidents_df.to_csv(
+        INCIDENT_FILE,
+        index=False
+    )
+
+
+def generate_incident_id(incidents_df):
+    """
+    Generate the next incident ID in the form:
+    INC-YYYYMMDD-0001
+    """
+    date_part = datetime.now().strftime("%Y%m%d")
+
+    if incidents_df.empty:
+        next_number = 1
+    else:
+        prefix = f"INC-{date_part}-"
+        numbers = []
+
+        for incident_id in incidents_df["Incident ID"].astype(str):
+            if incident_id.startswith(prefix):
+                try:
+                    numbers.append(
+                        int(incident_id.split("-")[-1])
+                    )
+                except ValueError:
+                    pass
+
+        next_number = max(numbers, default=0) + 1
+
+    return f"INC-{date_part}-{next_number:04d}"
+
+
+def create_incident_from_alert(report, row_number):
+    """
+    Create an incident from a confirmed analyst alert.
+
+    The prediction report is re-read on the server instead of trusting
+    hidden form fields for incident details.
+    """
+    report_name = os.path.basename(str(report))
+
+    if not report_name.startswith("prediction_report_"):
+        return None, "Invalid prediction report."
+
+    report_path = os.path.join(
+        "reports",
+        report_name
+    )
+
+    if not os.path.isfile(report_path):
+        return None, "Prediction report not found."
+
+    try:
+        report_df = pd.read_csv(report_path)
+    except Exception as e:
+        return None, f"Unable to read prediction report: {e}"
+
+    if "Row" not in report_df.columns:
+        return None, "Prediction report does not contain Row column."
+
+    matching_rows = report_df[
+        report_df["Row"].astype(str).eq(str(row_number))
+    ]
+
+    if matching_rows.empty:
+        return None, "Alert row not found in prediction report."
+
+    alert = matching_rows.iloc[0]
+
+    incidents_df = load_incidents()
+
+    # Do not create duplicate incidents for the same report + row.
+    if not incidents_df.empty:
+        duplicate = incidents_df[
+            (
+                incidents_df["Report"]
+                .astype(str)
+                .eq(report_name)
+            )
+            &
+            (
+                incidents_df["Row"]
+                .astype(str)
+                .eq(str(row_number))
+            )
+        ]
+
+        if not duplicate.empty:
+            return (
+                str(duplicate.iloc[-1]["Incident ID"]),
+                "already_exists"
+            )
+
+    now = datetime.now().strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    incident_id = generate_incident_id(
+        incidents_df
+    )
+
+    new_incident = pd.DataFrame([{
+        "Incident ID": incident_id,
+        "Report": report_name,
+        "Row": row_number,
+        "Prediction": alert.get("Prediction", ""),
+        "Threat Level": alert.get("Threat Level", ""),
+        "Confidence": alert.get("Confidence", ""),
+        "Alert Priority": alert.get("Alert Priority", ""),
+        "Status": "Open",
+        "Created At": now,
+        "Updated At": now,
+        "Analyst Notes": ""
+    }])
+
+    incidents_df = pd.concat(
+        [
+            incidents_df,
+            new_incident
+        ],
+        ignore_index=True
+    )
+
+    save_incidents(incidents_df)
+
+    print("\n========== INCIDENT CREATED ==========")
+    print("Incident ID     :", incident_id)
+    print("Report          :", report_name)
+    print("Row             :", row_number)
+    print("Prediction      :", alert.get("Prediction", ""))
+    print("Threat Level    :", alert.get("Threat Level", ""))
+    print("Confidence      :", alert.get("Confidence", ""))
+    print("Alert Priority  :", alert.get("Alert Priority", ""))
+    print("Status          : Open")
+    print("=======================================")
+
+    return incident_id, "created"
+
+
+def update_incident(incident_id, status, notes):
+    """
+    Update incident status and analyst notes.
+    """
+    incidents_df = load_incidents()
+
+    if incidents_df.empty:
+        return False
+
+    matching = incidents_df[
+        incidents_df["Incident ID"]
+        .astype(str)
+        .eq(str(incident_id))
+    ]
+
+    if matching.empty:
+        return False
+
+    index = matching.index[-1]
+
+    allowed_statuses = [
+        "Open",
+        "Investigating",
+        "Resolved"
+    ]
+
+    if status not in allowed_statuses:
+        status = "Open"
+
+    incidents_df.at[index, "Status"] = status
+    incidents_df.at[index, "Analyst Notes"] = notes
+    incidents_df.at[index, "Updated At"] = (
+        datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+    )
+
+    save_incidents(incidents_df)
+
+    return True
+
+
+def load_analyst_actions():
+    """
+    Load analyst decisions from storage.
+    Creates an empty DataFrame if no actions exist yet.
+    """
+
+    columns = [
+        "Report",
+        "Row",
+        "Prediction",
+        "Alert Priority",
+        "Action",
+        "Timestamp"
+    ]
+
+    if not os.path.isfile(ANALYST_ACTION_FILE):
+
+        return pd.DataFrame(columns=columns)
+
+    try:
+
+        actions_df = pd.read_csv(
+            ANALYST_ACTION_FILE
+        )
+
+        # Make sure expected columns exist
+        for column in columns:
+
+            if column not in actions_df.columns:
+                actions_df[column] = ""
+
+        return actions_df[columns]
+
+    except Exception as e:
+
+        print(
+            "Unable to load analyst actions:",
+            e
+        )
+
+        return pd.DataFrame(columns=columns)
+
+
+def save_analyst_action(
+    report,
+    row,
+    prediction,
+    alert_priority,
+    action
+):
+    """
+    Save or update an analyst decision.
+    """
+
+    actions_df = load_analyst_actions()
+
+    timestamp = datetime.now().strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    new_action = pd.DataFrame([{
+
+        "Report": report,
+
+        "Row": row,
+
+        "Prediction": prediction,
+
+        "Alert Priority": alert_priority,
+
+        "Action": action,
+
+        "Timestamp": timestamp
+
+    }])
+
+    # -------------------------------------------------
+    # If the same report + row already has an action,
+    # update that action instead of creating duplicate.
+    # -------------------------------------------------
+
+    if not actions_df.empty:
+
+        duplicate_mask = (
+            actions_df["Report"].astype(str).eq(str(report))
+            &
+            actions_df["Row"].astype(str).eq(str(row))
+        )
+
+        actions_df = actions_df[
+            ~duplicate_mask
+        ]
+
+    actions_df = pd.concat(
+        [
+            actions_df,
+            new_action
+        ],
+        ignore_index=True
+    )
+
+    os.makedirs(
+        "reports",
+        exist_ok=True
+    )
+
+    actions_df.to_csv(
+        ANALYST_ACTION_FILE,
+        index=False
+    )
+
+    return True
+
+
+# =====================================================
+# Analyst Queue Statistics
+# =====================================================
+
+def get_analyst_queue_statistics():
+
+    # ==========================================
+    # Find Latest Prediction Report
+    # ==========================================
+
+    report_files = glob.glob(
+        os.path.join(
+            "reports",
+            "prediction_report_*.csv"
+        )
+    )
+
+    # ==========================================
+    # Default Statistics
+    # ==========================================
+
+    stats = {
+
+        "total_alerts": 0,
+
+        "pending_alerts": 0,
+
+        "critical_pending": 0,
+
+        "high_pending": 0,
+
+        "medium_pending": 0,
+
+        "confirmed_threats": 0,
+
+        "false_positives": 0,
+
+        "reviewed_alerts": 0,
+
+        "total_actions": 0
+    }
+
+    # ==========================================
+    # Load Analyst Actions
+    # ==========================================
+
+    actions_df = load_analyst_actions()
+
+    if not actions_df.empty:
+
+        stats["total_actions"] = len(
+            actions_df
+        )
+
+        stats["confirmed_threats"] = int(
+            (
+                actions_df["Action"]
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                == "confirmed threat"
+            ).sum()
+        )
+
+        stats["false_positives"] = int(
+            (
+                actions_df["Action"]
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                == "false positive"
+            ).sum()
+        )
+
+        stats["reviewed_alerts"] = int(
+            (
+                actions_df["Action"]
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                == "reviewed"
+            ).sum()
+        )
+
+    # ==========================================
+    # No Prediction Reports
+    # ==========================================
+
+    if not report_files:
+
+        return stats
+
+    # ==========================================
+    # Latest Prediction Report
+    # ==========================================
+
+    latest_report_file = max(
+        report_files,
+        key=os.path.getmtime
+    )
+
+    latest_report = os.path.basename(
+        latest_report_file
+    )
+
+    # ==========================================
+    # Read Report
+    # ==========================================
+
+    try:
+
+        report_df = pd.read_csv(
+            latest_report_file
+        )
+
+    except Exception as e:
+
+        print(
+            "Unable to read analyst statistics report:",
+            e
+        )
+
+        return stats
+
+    # ==========================================
+    # Total Alerts
+    # ==========================================
+
+    stats["total_alerts"] = len(
+        report_df
+    )
+
+    # ==========================================
+    # Determine Analyst Status
+    # ==========================================
+
+    pending_rows = []
+
+    for _, row in report_df.iterrows():
+
+        row_number = row["Row"]
+
+        analyst_status = "Pending"
+
+        # --------------------------------------
+        # Find analyst action
+        # --------------------------------------
+
+        if not actions_df.empty:
+
+            matching_action = actions_df[
+                (
+                    actions_df["Report"]
+                    .astype(str)
+                    .eq(str(latest_report))
+                )
+                &
+                (
+                    actions_df["Row"]
+                    .astype(str)
+                    .eq(str(row_number))
+                )
+            ]
+
+            if not matching_action.empty:
+
+                analyst_status = (
+                    matching_action.iloc[-1]["Action"]
+                )
+
+        # --------------------------------------
+        # Pending alert
+        # --------------------------------------
+
+        if analyst_status == "Pending":
+
+            pending_rows.append(row)
+
+    # ==========================================
+    # Pending Alerts
+    # ==========================================
+
+    stats["pending_alerts"] = len(
+        pending_rows
+    )
+
+    # ==========================================
+    # Pending Priority Counts
+    # ==========================================
+
+    for row in pending_rows:
+
+        priority = str(
+            row.get(
+                "Alert Priority",
+                ""
+            )
+        ).strip().lower()
+
+        if priority == "critical":
+
+            stats["critical_pending"] += 1
+
+        elif priority == "high":
+
+            stats["high_pending"] += 1
+
+        elif priority == "medium":
+
+            stats["medium_pending"] += 1
+
+    # ==========================================
+    # Console Output
+    # ==========================================
+
+    print(
+        "\n========== SOC ANALYST STATISTICS =========="
+    )
+
+    print(
+        "Total Alerts       :",
+        stats["total_alerts"]
+    )
+
+    print(
+        "Pending Alerts     :",
+        stats["pending_alerts"]
+    )
+
+    print(
+        "Critical Pending   :",
+        stats["critical_pending"]
+    )
+
+    print(
+        "High Pending       :",
+        stats["high_pending"]
+    )
+
+    print(
+        "Medium Pending     :",
+        stats["medium_pending"]
+    )
+
+    print(
+        "Confirmed Threats  :",
+        stats["confirmed_threats"]
+    )
+
+    print(
+        "False Positives    :",
+        stats["false_positives"]
+    )
+
+    print(
+        "Reviewed Alerts    :",
+        stats["reviewed_alerts"]
+    )
+
+    print(
+        "Total Actions      :",
+        stats["total_actions"]
+    )
+
+    print(
+        "============================================"
+    )
+
+    return stats
+
+
 
 # =====================================================
 # Load AI Model
@@ -54,20 +732,91 @@ def home():
 
 @app.route("/analytics")
 def analytics():
+
     dashboard_data = get_dashboard_analytics()
+
+    # ==========================================
+    # Analyst Statistics
+    # ==========================================
+
+    analyst_stats = get_analyst_queue_statistics()
+
+    # ==========================================
+    # Render Analytics Dashboard
+    # ==========================================
 
     return render_template(
         "analytics.html",
+
+        # ==========================================
+        # Model Performance
+        # ==========================================
+
         evaluation=dashboard_data["evaluation"],
+
+        # ==========================================
+        # ROC-AUC
+        # ==========================================
+
         roc_auc=dashboard_data["roc_auc"],
+
+        # ==========================================
+        # Feature Importance
+        # ==========================================
+
         feature_importance=dashboard_data["feature_importance"],
+
+        # ==========================================
+        # Latest Prediction
+        # ==========================================
+
         latest_prediction=dashboard_data["latest_prediction"],
+
+        # ==========================================
+        # Attack Distribution
+        # ==========================================
+
         attack_distribution=dashboard_data["attack_distribution"],
+
+        # ==========================================
+        # Attack Risk Ranking
+        # ==========================================
+
         attack_risk_ranking=dashboard_data["attack_risk_ranking"],
+
+        # ==========================================
+        # Confidence Review
+        # ==========================================
+
         confidence_review=dashboard_data["confidence_review"],
-        threat_level_distribution=dashboard_data["threat_level_distribution"],
+
+        # ==========================================
+        # Threat Level Distribution
+        # ==========================================
+
+        threat_level_distribution=dashboard_data[
+            "threat_level_distribution"
+        ],
+
+        # ==========================================
+        # Prediction History
+        # ==========================================
+
         prediction_history=dashboard_data["prediction_history"],
-        prediction_comparison=dashboard_data["prediction_comparison"]
+
+        # ==========================================
+        # Prediction Comparison
+        # ==========================================
+
+        prediction_comparison=dashboard_data[
+            "prediction_comparison"
+        ],
+
+        # ==========================================
+        # NEW: SOC Analyst Summary
+        # ==========================================
+
+        analyst_stats=analyst_stats
     )
 
 
@@ -261,6 +1010,48 @@ def predict():
 
 
                 # ==========================================
+                # Create Alert Priority
+                # ==========================================
+
+                alert_priorities = []
+
+                for threat_level, confidence in zip(
+                    threat_levels,
+                    prediction_confidence
+                ):
+
+                    # High threat
+                    if threat_level == "High":
+
+                        if confidence >= 0.90:
+                            alert_priorities.append("Critical")
+
+                        elif confidence >= 0.70:
+                            alert_priorities.append("High")
+
+                        else:
+                            alert_priorities.append("Critical")
+
+                    # Medium threat
+                    elif threat_level == "Medium":
+
+                        if confidence < 0.70:
+                            alert_priorities.append("High")
+
+                        else:
+                            alert_priorities.append("Medium")
+
+                    # Low threat
+                    else:
+
+                        if confidence < 0.70:
+                            alert_priorities.append("Medium")
+
+                        else:
+                            alert_priorities.append("Low")
+
+
+                # ==========================================
                 # Create Prediction Report
                 # ==========================================
 
@@ -279,9 +1070,12 @@ def predict():
                     "Review Required": [
                         "Yes" if confidence < 0.70 else "No"
                         for confidence in prediction_confidence
-                    ]
+                    ],
 
-                })               
+                    "Alert Priority": alert_priorities
+
+                })    
+
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
 
                 REPORT_FILE = os.path.join(
@@ -302,14 +1096,36 @@ def predict():
                     result_df["Review Required"] == "Yes"
                 ).sum()
 
+                # ==========================================
+                # Alert Priority Statistics
+                # ==========================================
+
+                critical_alert_count = int(
+                    (result_df["Alert Priority"] == "Critical").sum()
+                )
+
+                high_alert_count = int(
+                    (result_df["Alert Priority"] == "High").sum()
+                )
+
+                medium_alert_count = int(
+                    (result_df["Alert Priority"] == "Medium").sum()
+                )
+
+                low_alert_count = int(
+                    (result_df["Alert Priority"] == "Low").sum()
+                )
+
+
                 print("\n========== REVIEW SUMMARY ==========")
                 print("Total Predictions :", len(result_df))
                 print("Review Required   :", review_count)
-                print(
-                    "Auto Accepted     :",
-                    len(result_df) - review_count
-                )
-
+                print("Auto Accepted     :", len(result_df) - review_count )
+                print("\nAlert Priority:")
+                print("Critical Alerts     :", critical_alert_count)
+                print("High Alerts         :", high_alert_count)
+                print("Medium Alerts       :", medium_alert_count)
+                print("Low Alerts          :", low_alert_count)
                 print("\nPrediction Report Saved Successfully!")
 
                 # ==========================================
@@ -546,6 +1362,601 @@ def download_report():
             report,
             as_attachment=True
         )
+
+
+
+# =====================================================
+# Analyst Alert Queue
+# =====================================================
+
+@app.route("/analyst-queue")
+def analyst_queue():
+
+    # ==========================================
+    # Find Prediction Reports
+    # ==========================================
+
+    report_files = glob.glob(
+        os.path.join(
+            "reports",
+            "prediction_report_*.csv"
+        )
+    )
+
+    # ==========================================
+    # No Reports Available
+    # ==========================================
+
+    if not report_files:
+
+        return render_template(
+            "analyst_queue.html",
+            alerts=[],
+            critical_count=0,
+            high_count=0,
+            medium_count=0,
+            review_count=0,
+            latest_report="N/A",
+            show_all=False
+        )
+
+    # ==========================================
+    # Find Latest Report
+    # ==========================================
+
+    latest_report_file = max(
+        report_files,
+        key=os.path.getmtime
+    )
+
+    latest_report = os.path.basename(
+        latest_report_file
+    )
+
+    # ==========================================
+    # Read Latest Prediction Report
+    # ==========================================
+
+    try:
+
+        report_df = pd.read_csv(
+            latest_report_file
+        )
+
+    except Exception as e:
+
+        return (
+            f"Unable to read prediction report: {str(e)}"
+        ), 500
+
+    # ==========================================
+    # Check Required Columns
+    # ==========================================
+
+    required_columns = [
+        "Alert Priority",
+        "Review Required"
+    ]
+
+    missing_columns = [
+        column
+        for column in required_columns
+        if column not in report_df.columns
+    ]
+
+    if missing_columns:
+
+        return (
+            "Required columns missing from prediction report: "
+            + ", ".join(missing_columns)
+        ), 400
+
+    # ==========================================
+    # Load Analyst Actions
+    # ==========================================
+
+    actions_df = load_analyst_actions()
+
+    # ==========================================
+    # Calculate Statistics
+    # ==========================================
+
+    critical_count = int(
+        (
+            report_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "critical"
+        ).sum()
+    )
+
+    high_count = int(
+        (
+            report_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "high"
+        ).sum()
+    )
+
+    medium_count = int(
+        (
+            report_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "medium"
+        ).sum()
+    )
+
+    review_count = int(
+        (
+            report_df["Review Required"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "yes"
+        ).sum()
+    )
+
+    # ==========================================
+    # Priority Sorting
+    # ==========================================
+
+    priority_order = {
+        "critical": 1,
+        "high": 2,
+        "medium": 3,
+        "low": 4
+    }
+
+    report_df["Priority Order"] = (
+        report_df["Alert Priority"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+        .map(priority_order)
+        .fillna(5)
+    )
+
+    report_df = report_df.sort_values(
+        by=[
+            "Priority Order",
+            "Confidence"
+        ],
+        ascending=[
+            True,
+            True
+        ]
+    )
+
+    # ==========================================
+    # All Alerts Option
+    # ==========================================
+
+    show_all = request.args.get("all") == "1"
+
+    # ==========================================
+    # Default Queue
+    #
+    # Critical
+    # High
+    # Medium
+    # Review Required
+    # ==========================================
+
+    if not show_all:
+
+        queue_df = report_df[
+            (
+                report_df["Alert Priority"]
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                .isin([
+                    "critical",
+                    "high",
+                    "medium"
+                ])
+            )
+            |
+            (
+                report_df["Review Required"]
+                .astype(str)
+                .str.strip()
+                .str.lower()
+                == "yes"
+            )
+        ].copy()
+
+    else:
+
+        queue_df = report_df.copy()
+
+    # ==========================================
+    # Attach Analyst Status
+    # ==========================================
+
+    alerts = []
+
+    for _, row in queue_df.iterrows():
+
+        report_name = latest_report
+
+        row_number = row["Row"]
+
+        # Default status
+        analyst_status = "Pending"
+        action_timestamp = ""
+
+        if not actions_df.empty:
+
+            matching_action = actions_df[
+                (
+                    actions_df["Report"]
+                    .astype(str)
+                    .eq(str(report_name))
+                )
+                &
+                (
+                    actions_df["Row"]
+                    .astype(str)
+                    .eq(str(row_number))
+                )
+            ]
+
+            if not matching_action.empty:
+
+                latest_action = matching_action.iloc[-1]
+
+                analyst_status = latest_action["Action"]
+
+                action_timestamp = latest_action["Timestamp"]
+
+        alert = row.to_dict()
+
+        alert["Analyst Status"] = analyst_status
+
+        alert["Action Timestamp"] = action_timestamp
+
+        alerts.append(alert)
+
+    # ==========================================
+    # Remove Temporary Column
+    # ==========================================
+
+    # ==========================================
+    # Console Information
+    # ==========================================
+
+    print("\n========== ANALYST QUEUE ==========")
+
+    print(
+        "Latest Report       :",
+        latest_report
+    )
+
+    print(
+        "Critical Alerts     :",
+        critical_count
+    )
+
+    print(
+        "High Alerts         :",
+        high_count
+    )
+
+    print(
+        "Medium Alerts       :",
+        medium_count
+    )
+
+    print(
+        "Review Required     :",
+        review_count
+    )
+
+    print(
+        "Queue Alerts        :",
+        len(alerts)
+    )
+
+    print(
+        "Show All            :",
+        show_all
+    )
+
+    print(
+        "Analyst Actions     :",
+        len(actions_df)
+    )
+
+    print(
+        "==================================="
+    )
+
+    # ==========================================
+    # Render Queue
+    # ==========================================
+
+    return render_template(
+        "analyst_queue.html",
+
+        alerts=alerts,
+
+        critical_count=critical_count,
+
+        high_count=high_count,
+
+        medium_count=medium_count,
+
+        review_count=review_count,
+
+        latest_report=latest_report,
+
+        show_all=show_all
+    )
+
+
+# =====================================================
+# Analyst Alert Action
+# =====================================================
+
+@app.route(
+    "/analyst-action",
+    methods=["POST"]
+)
+def analyst_action():
+
+    # ==========================================
+    # Get Form Data
+    # ==========================================
+
+    report = request.form.get(
+        "report"
+    )
+
+    row = request.form.get(
+        "row"
+    )
+
+    prediction = request.form.get(
+        "prediction"
+    )
+
+    alert_priority = request.form.get(
+        "alert_priority"
+    )
+
+    action = request.form.get(
+        "action"
+    )
+
+    # ==========================================
+    # Validate Action
+    # ==========================================
+
+    allowed_actions = [
+        "Confirmed Threat",
+        "False Positive",
+        "Reviewed"
+    ]
+
+    if action not in allowed_actions:
+
+        return (
+            "Invalid analyst action.",
+            400
+        )
+
+    # ==========================================
+    # Validate Required Data
+    # ==========================================
+
+    if not report or not row:
+
+        return (
+            "Invalid alert information.",
+            400
+        )
+
+    # ==========================================
+    # Save Analyst Decision
+    # ==========================================
+
+    save_analyst_action(
+        report=report,
+        row=row,
+        prediction=prediction,
+        alert_priority=alert_priority,
+        action=action
+    )
+
+    # ==========================================
+    # Create Incident for Confirmed Threat
+    # ==========================================
+
+    if action == "Confirmed Threat":
+
+        incident_id, incident_result = (
+            create_incident_from_alert(
+                report=report,
+                row_number=row
+            )
+        )
+
+        if incident_result == "created":
+            print(
+                "Incident Created :",
+                incident_id
+            )
+
+        elif incident_result == "already_exists":
+            print(
+                "Incident Already Exists :",
+                incident_id
+            )
+
+        else:
+            print(
+                "Incident Creation Failed :",
+                incident_result
+            )
+
+    print(
+        "\n========== ANALYST ACTION =========="
+    )
+
+    print(
+        "Report          :",
+        report
+    )
+
+    print(
+        "Row             :",
+        row
+    )
+
+    print(
+        "Prediction      :",
+        prediction
+    )
+
+    print(
+        "Alert Priority  :",
+        alert_priority
+    )
+
+    print(
+        "Action          :",
+        action
+    )
+
+    print(
+        "===================================="
+    )
+
+    # ==========================================
+    # Return to Queue
+    # ==========================================
+
+    return redirect(
+        url_for(
+            "analyst_queue"
+        )
+    )
+
+
+# =====================================================
+# Incident Management
+# =====================================================
+
+@app.route("/incident-management")
+def incident_management():
+
+    incidents_df = load_incidents()
+
+    incidents = incidents_df.to_dict(
+        orient="records"
+    )
+
+    total_incidents = len(incidents)
+
+    open_incidents = int(
+        (
+            incidents_df["Status"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "open"
+        ).sum()
+    )
+
+    investigating_incidents = int(
+        (
+            incidents_df["Status"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "investigating"
+        ).sum()
+    )
+
+    resolved_incidents = int(
+        (
+            incidents_df["Status"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "resolved"
+        ).sum()
+    )
+
+    critical_incidents = int(
+        (
+            incidents_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "critical"
+        ).sum()
+    )
+
+    return render_template(
+        "incident_management.html",
+        incidents=incidents,
+        total_incidents=total_incidents,
+        open_incidents=open_incidents,
+        investigating_incidents=investigating_incidents,
+        resolved_incidents=resolved_incidents,
+        critical_incidents=critical_incidents
+    )
+
+
+@app.route(
+    "/update-incident",
+    methods=["POST"]
+)
+def update_incident_route():
+
+    incident_id = request.form.get(
+        "incident_id"
+    )
+
+    status = request.form.get(
+        "status"
+    )
+
+    notes = request.form.get(
+        "notes",
+        ""
+    )
+
+    if not incident_id:
+        return (
+            "Incident ID is required.",
+            400
+        )
+
+    updated = update_incident(
+        incident_id=incident_id,
+        status=status,
+        notes=notes
+    )
+
+    if not updated:
+        return (
+            "Incident not found.",
+            404
+        )
+
+    return redirect(
+        url_for(
+            "incident_management"
+        )
+    )
 
 
 # =====================================================
