@@ -1,0 +1,886 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>
+        Incident Details - AI Threat Detection System
+    </title>
+
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+    >
+
+    <style>
+
+        body {
+            background: #f5f7fb;
+            font-family: Arial, sans-serif;
+        }
+
+        /* ================================
+           Navigation
+           ================================ */
+
+        .navbar {
+            background: #111827;
+            padding: 15px 25px;
+        }
+
+        .navbar-brand {
+            color: white !important;
+            font-weight: 700;
+        }
+
+        .nav-link {
+            color: #d1d5db !important;
+            margin-left: 15px;
+        }
+
+        .nav-link:hover {
+            color: white !important;
+        }
+
+        /* ================================
+           Page Header
+           ================================ */
+
+        .page-header {
+            margin-bottom: 25px;
+        }
+
+        .page-header h2 {
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .incident-id {
+            color: #2563eb;
+            font-weight: 700;
+        }
+
+        /* ================================
+           Cards
+           ================================ */
+
+        .card-box {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            margin-bottom: 25px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: #111827;
+            margin-bottom: 20px;
+        }
+
+        /* ================================
+           Information
+           ================================ */
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 13px 0;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .info-label {
+            font-weight: 600;
+            color: #6b7280;
+        }
+
+        .info-value {
+            font-weight: 600;
+            color: #111827;
+            text-align: right;
+        }
+
+        /* ================================
+           Priority Badges
+           ================================ */
+
+        .badge-custom {
+            display: inline-block;
+            padding: 7px 13px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .priority-critical {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .priority-high {
+            background: #ffedd5;
+            color: #c2410c;
+        }
+
+        .priority-medium {
+            background: #fef9c3;
+            color: #a16207;
+        }
+
+        .priority-low {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        /* ================================
+           Threat Badges
+           ================================ */
+
+        .threat-high {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .threat-medium {
+            background: #fef9c3;
+            color: #a16207;
+        }
+
+        .threat-low {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        /* ================================
+           Status
+           ================================ */
+
+        .status-open {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status-investigating {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+
+        .status-resolved {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
+        /* ================================
+           Investigation
+           ================================ */
+
+        .investigation-box {
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 20px;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 150px;
+        }
+
+        /* ================================
+           Timeline
+           ================================ */
+
+        .timeline {
+            border-left: 3px solid #2563eb;
+            padding-left: 20px;
+        }
+
+        .timeline-item {
+            margin-bottom: 20px;
+        }
+
+        .timeline-title {
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .timeline-time {
+            font-size: 13px;
+            color: #6b7280;
+        }
+
+        /* ================================
+           Buttons
+           ================================ */
+
+        .btn-save {
+            background: #2563eb;
+            border: none;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .btn-save:hover {
+            background: #1d4ed8;
+            color: white;
+        }
+
+        .btn-back {
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        /* ================================
+           Responsive
+           ================================ */
+
+        @media (max-width: 768px) {
+
+            .info-row {
+                flex-direction: column;
+                gap: 5px;
+            }
+
+            .info-value {
+                text-align: left;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- =====================================================
+     Navigation
+     ===================================================== -->
+
+<nav class="navbar navbar-expand-lg">
+
+    <div class="container-fluid">
+
+        <a
+            class="navbar-brand"
+            href="/"
+        >
+            AI Threat Detection System
+        </a>
+
+        <div>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/"
+            >
+                Home
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/predict"
+            >
+                Prediction
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/analytics"
+            >
+                Analytics
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/analyst-queue"
+            >
+                Analyst Queue
+            </a>
+
+            <a
+                class="nav-link d-inline-block"
+                href="/incident-management"
+            >
+                Incidents
+            </a>
+
+        </div>
+
+    </div>
+
+</nav>
+
+
+<!-- =====================================================
+     Main Container
+     ===================================================== -->
+
+<div class="container-fluid px-4 py-4">
+
+
+    <!-- =================================================
+         Header
+         ================================================= -->
+
+    <div class="page-header">
+
+        <div class="d-flex justify-content-between
+                    align-items-center
+                    flex-wrap
+                    gap-3">
+
+            <div>
+
+                <h2>
+                    Incident Investigation
+                </h2>
+
+                <p class="text-muted mb-0">
+
+                    Investigating incident:
+
+                    <span class="incident-id">
+                        {{ incident["Incident ID"] }}
+                    </span>
+
+                </p>
+
+            </div>
+
+            <a
+                href="/incident-management"
+                class="btn btn-outline-secondary btn-back"
+            >
+                ← Back to Incidents
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         Incident Overview
+         ================================================= -->
+
+    <div class="row">
+
+
+        <!-- =============================
+             Incident Information
+             ============================= -->
+
+        <div class="col-lg-7">
+
+            <div class="card-box">
+
+                <div class="card-title">
+                    Incident Information
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Incident ID
+                    </span>
+
+                    <span class="info-value incident-id">
+                        {{ incident["Incident ID"] }}
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Prediction
+                    </span>
+
+                    <span class="info-value">
+                        {{ incident["Prediction"] }}
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Threat Level
+                    </span>
+
+                    <span class="info-value">
+
+                        {% if incident["Threat Level"] == "High" %}
+
+                            <span class="badge-custom threat-high">
+                                HIGH
+                            </span>
+
+                        {% elif incident["Threat Level"] == "Medium" %}
+
+                            <span class="badge-custom threat-medium">
+                                MEDIUM
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge-custom threat-low">
+                                LOW
+                            </span>
+
+                        {% endif %}
+
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Confidence
+                    </span>
+
+                    <span class="info-value">
+                        {{ incident["Confidence"] }}%
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Alert Priority
+                    </span>
+
+                    <span class="info-value">
+
+                        {% if incident["Alert Priority"] == "Critical" %}
+
+                            <span class="badge-custom priority-critical">
+                                CRITICAL
+                            </span>
+
+                        {% elif incident["Alert Priority"] == "High" %}
+
+                            <span class="badge-custom priority-high">
+                                HIGH
+                            </span>
+
+                        {% elif incident["Alert Priority"] == "Medium" %}
+
+                            <span class="badge-custom priority-medium">
+                                MEDIUM
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge-custom priority-low">
+                                LOW
+                            </span>
+
+                        {% endif %}
+
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Status
+                    </span>
+
+                    <span class="info-value">
+
+                        {% if incident["Status"] == "Open" %}
+
+                            <span class="badge-custom status-open">
+                                Open
+                            </span>
+
+                        {% elif incident["Status"] == "Investigating" %}
+
+                            <span class="badge-custom status-investigating">
+                                Investigating
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge-custom status-resolved">
+                                Resolved
+                            </span>
+
+                        {% endif %}
+
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Report
+                    </span>
+
+                    <span class="info-value">
+                        {{ incident["Report"] }}
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Dataset Row
+                    </span>
+
+                    <span class="info-value">
+                        {{ incident["Row"] }}
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Created At
+                    </span>
+
+                    <span class="info-value">
+                        {{ incident["Created At"] }}
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Updated At
+                    </span>
+
+                    <span class="info-value">
+                        {{ incident["Updated At"] }}
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- =============================
+             Investigation Summary
+             ============================= -->
+
+        <div class="col-lg-5">
+
+            <div class="card-box">
+
+                <div class="card-title">
+                    Investigation Summary
+                </div>
+
+                <div class="investigation-box">
+
+                    <p class="mb-2">
+
+                        <strong>Incident:</strong>
+
+                        {{ incident["Incident ID"] }}
+
+                    </p>
+
+                    <p class="mb-2">
+
+                        <strong>Detected Activity:</strong>
+
+                        {{ incident["Prediction"] }}
+
+                    </p>
+
+                    <p class="mb-2">
+
+                        <strong>Threat:</strong>
+
+                        {{ incident["Threat Level"] }}
+
+                    </p>
+
+                    <p class="mb-2">
+
+                        <strong>Priority:</strong>
+
+                        {{ incident["Alert Priority"] }}
+
+                    </p>
+
+                    <p class="mb-0">
+
+                        <strong>Confidence:</strong>
+
+                        {{ incident["Confidence"] }}%
+
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <!-- Current Analyst Notes -->
+
+            <div class="card-box">
+
+                <div class="card-title">
+                    Current Analyst Notes
+                </div>
+
+                {% if incident["Analyst Notes"] %}
+
+                    <div class="investigation-box">
+
+                        {{ incident["Analyst Notes"] }}
+
+                    </div>
+
+                {% else %}
+
+                    <p class="text-muted">
+                        No analyst notes have been added yet.
+                    </p>
+
+                {% endif %}
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+         Investigation Update
+         ================================================= -->
+
+    <div class="card-box">
+
+        <div class="card-title">
+            Update Investigation
+        </div>
+
+
+        <form
+            method="POST"
+            action="/update-incident"
+        >
+
+
+            <!-- Incident ID -->
+
+            <input
+                type="hidden"
+                name="incident_id"
+                value="{{ incident['Incident ID'] }}"
+            >
+
+
+            <div class="row g-4">
+
+
+                <!-- Status -->
+
+                <div class="col-md-4">
+
+                    <label
+                        for="status"
+                        class="form-label fw-bold"
+                    >
+                        Incident Status
+                    </label>
+
+                    <select
+                        id="status"
+                        name="status"
+                        class="form-select"
+                        required
+                    >
+
+                        <option
+                            value="Open"
+                            {% if incident["Status"] == "Open" %}
+                                selected
+                            {% endif %}
+                        >
+                            Open
+                        </option>
+
+                        <option
+                            value="Investigating"
+                            {% if incident["Status"] == "Investigating" %}
+                                selected
+                            {% endif %}
+                        >
+                            Investigating
+                        </option>
+
+                        <option
+                            value="Resolved"
+                            {% if incident["Status"] == "Resolved" %}
+                                selected
+                            {% endif %}
+                        >
+                            Resolved
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Notes -->
+
+                <div class="col-md-8">
+
+                    <label
+                        for="notes"
+                        class="form-label fw-bold"
+                    >
+                        Analyst Notes
+                    </label>
+
+                    <textarea
+                        id="notes"
+                        name="notes"
+                        class="form-control"
+                        placeholder="Enter investigation findings, observations, or resolution details..."
+                    >{{ incident["Analyst Notes"] }}</textarea>
+
+                </div>
+
+            </div>
+
+
+            <div class="mt-4">
+
+                <button
+                    type="submit"
+                    class="btn btn-save"
+                >
+                    Save Investigation
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+
+    <!-- =================================================
+         Investigation Timeline
+         ================================================= -->
+
+    <div class="card-box">
+
+        <div class="card-title">
+            Incident Timeline
+        </div>
+
+        <div class="timeline">
+
+    {% if incident_timeline %}
+
+        {% for event in incident_timeline %}
+
+            <div class="timeline-item">
+
+                <div class="timeline-title">
+                    {{ event["Event"] }}
+                </div>
+
+                <div class="timeline-time">
+                    {{ event["Timestamp"] }}
+                </div>
+
+                {% if event["Status"] %}
+
+                    <div class="mt-2">
+
+                        <strong>Status:</strong>
+
+                        <span class="badge bg-secondary">
+                            {{ event["Status"] }}
+                        </span>
+
+                    </div>
+
+                {% endif %}
+
+
+                {% if event["Notes"] %}
+
+                    <div class="mt-2 text-muted">
+
+                        {{ event["Notes"] }}
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <div class="text-muted">
+
+            No timeline events recorded yet.
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+    </div>
+
+
+</div>
+
+
+<script
+    src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js">
+</script>
+
+</body>
+
+</html>
+```

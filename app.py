@@ -46,12 +46,12 @@ INCIDENT_COLUMNS = [
     "Analyst Notes"
 ]
 
-
 def load_incidents():
     """
     Load incident records from reports/incidents.csv.
-    All incident fields are loaded as strings so that
-    Analyst Notes can safely contain text.
+
+    The CSV is always normalized to INCIDENT_COLUMNS so that
+    corrupted/missing columns do not break the application.
     """
 
     os.makedirs("reports", exist_ok=True)
@@ -76,25 +76,52 @@ def load_incidents():
             keep_default_na=False
         )
 
-        # Make sure every expected column exists
+        # =================================================
+        # Make sure all required columns exist
+        # =================================================
+
         for column in INCIDENT_COLUMNS:
 
             if column not in incidents_df.columns:
-
                 incidents_df[column] = ""
 
-        # Keep only the expected columns
+        # =================================================
+        # Keep correct column order
+        # =================================================
+
         incidents_df = incidents_df[
             INCIDENT_COLUMNS
-        ]
+        ].copy()
 
-        # Explicitly make every column string
+        # =================================================
+        # Convert all values to strings
+        # =================================================
+
         for column in INCIDENT_COLUMNS:
 
             incidents_df[column] = (
                 incidents_df[column]
+                .fillna("")
                 .astype(str)
             )
+
+        # =================================================
+        # Remove accidental rows where the first column
+        # contains a column name instead of an Incident ID.
+        #
+        # Example corrupted row:
+        # Report,,,,...
+        # Row,,,,...
+        # Prediction,,,,...
+        # =================================================
+
+        invalid_ids = set(INCIDENT_COLUMNS)
+
+        incidents_df = incidents_df[
+            ~incidents_df["Incident ID"].isin(
+                invalid_ids
+            )
+        ].copy()
 
         return incidents_df
 
@@ -110,23 +137,66 @@ def load_incidents():
         )
 
 
-
 def save_incidents(incidents_df):
     """
-    Save the complete incident table.
+    Save a clean incident table to reports/incidents.csv.
     """
+
     os.makedirs("reports", exist_ok=True)
 
+    incidents_df = incidents_df.copy()
+
+    # =================================================
+    # Make sure all required columns exist
+    # =================================================
+
     for column in INCIDENT_COLUMNS:
+
         if column not in incidents_df.columns:
+
             incidents_df[column] = ""
 
-    incidents_df = incidents_df[INCIDENT_COLUMNS]
+    # =================================================
+    # Correct column order
+    # =================================================
+
+    incidents_df = incidents_df[
+        INCIDENT_COLUMNS
+    ].copy()
+
+    # =================================================
+    # Convert everything to strings
+    # =================================================
+
+    for column in INCIDENT_COLUMNS:
+
+        incidents_df[column] = (
+            incidents_df[column]
+            .fillna("")
+            .astype(str)
+        )
+
+    # =================================================
+    # Remove accidental column-name records
+    # =================================================
+
+    invalid_ids = set(INCIDENT_COLUMNS)
+
+    incidents_df = incidents_df[
+        ~incidents_df["Incident ID"].isin(
+            invalid_ids
+        )
+    ].copy()
+
+    # =================================================
+    # Save
+    # =================================================
 
     incidents_df.to_csv(
         INCIDENT_FILE,
         index=False
     )
+
 
 
 def generate_incident_id(incidents_df):
@@ -260,13 +330,141 @@ def create_incident_from_alert(report, row_number):
     print("Status          : Open")
     print("=======================================")
 
+    save_incident_timeline(
+        incident_id=incident_id,
+        event="Incident Created",
+        status="Open",
+        notes="Incident created from analyst-confirmed alert."
+    )
+
     return incident_id, "created"
+
+# =====================================================
+# Incident Timeline
+# =====================================================
+
+INCIDENT_TIMELINE_FILE = os.path.join(
+    "reports",
+    "incident_timeline.csv"
+)
+
+
+def load_incident_timeline():
+    """
+    Load incident timeline history.
+    """
+
+    columns = [
+        "Incident ID",
+        "Timestamp",
+        "Event",
+        "Status",
+        "Notes"
+    ]
+
+    if not os.path.isfile(INCIDENT_TIMELINE_FILE):
+        return pd.DataFrame(columns=columns)
+
+    try:
+        timeline_df = pd.read_csv(
+            INCIDENT_TIMELINE_FILE
+        )
+
+        # Make sure all required columns exist
+        for column in columns:
+            if column not in timeline_df.columns:
+                timeline_df[column] = ""
+
+        return timeline_df[columns]
+
+    except Exception as e:
+
+        print(
+            "Unable to load incident timeline:",
+            e
+        )
+
+        return pd.DataFrame(columns=columns)
+
+
+def save_incident_timeline(
+    incident_id,
+    event,
+    status="",
+    notes=""
+):
+    """
+    Add a new event to the incident timeline.
+    """
+
+    timeline_df = load_incident_timeline()
+
+    timestamp = datetime.now().strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    new_event = pd.DataFrame([{
+        "Incident ID": incident_id,
+        "Timestamp": timestamp,
+        "Event": event,
+        "Status": status,
+        "Notes": notes
+    }])
+
+    timeline_df = pd.concat(
+        [
+            timeline_df,
+            new_event
+        ],
+        ignore_index=True
+    )
+
+    os.makedirs(
+        "reports",
+        exist_ok=True
+    )
+
+    timeline_df.to_csv(
+        INCIDENT_TIMELINE_FILE,
+        index=False
+    )
+
+    print(
+        "\n========== INCIDENT TIMELINE =========="
+    )
+
+    print(
+        "Incident ID :",
+        incident_id
+    )
+
+    print(
+        "Event       :",
+        event
+    )
+
+    print(
+        "Status      :",
+        status
+    )
+
+    print(
+        "Timestamp   :",
+        timestamp
+    )
+
+    print(
+        "========================================"
+    )
+
+    return True
 
 
 def update_incident(incident_id, status, notes):
     """
     Update incident status and analyst notes.
     """
+
     incidents_df = load_incidents()
 
     if incidents_df.empty:
@@ -292,17 +490,91 @@ def update_incident(incident_id, status, notes):
     if status not in allowed_statuses:
         status = "Open"
 
-    incidents_df.at[index, "Status"] = status
-    incidents_df.at[index, "Analyst Notes"] = notes
-    incidents_df.at[index, "Updated At"] = (
-        datetime.now().strftime(
-            "%Y-%m-%d %H:%M:%S"
-        )
+    # ==========================================
+    # Previous Values
+    # ==========================================
+
+    previous_status = str(
+        incidents_df.at[index, "Status"]
     )
+
+    previous_notes = str(
+        incidents_df.at[index, "Analyst Notes"]
+    )
+
+
+    # ==========================================
+    # Update Incident
+    # ==========================================
+
+    incidents_df.at[index, "Status"] = status
+
+    incidents_df.at[index, "Analyst Notes"] = notes
+
+    updated_at = datetime.now().strftime(
+        "%Y-%m-%d %H:%M:%S"
+    )
+
+    incidents_df.at[index, "Updated At"] = updated_at
+
+
+    # ==========================================
+    # Save Incident
+    # ==========================================
 
     save_incidents(incidents_df)
 
+
+    # ==========================================
+    # Timeline: Status Changed
+    # ==========================================
+
+    if previous_status != status:
+
+        save_incident_timeline(
+            incident_id=incident_id,
+            event="Status Changed",
+            status=status,
+            notes=(
+                f"Status changed from "
+                f"{previous_status} to {status}."
+            )
+        )
+
+
+    # ==========================================
+    # Timeline: Notes Updated
+    # ==========================================
+
+    if previous_notes != notes:
+
+        save_incident_timeline(
+            incident_id=incident_id,
+            event="Analyst Notes Updated",
+            status=status,
+            notes=notes
+        )
+
+
+    # ==========================================
+    # Timeline: Incident Resolved
+    # ==========================================
+
+    if (
+        previous_status != "Resolved"
+        and status == "Resolved"
+    ):
+
+        save_incident_timeline(
+            incident_id=incident_id,
+            event="Incident Resolved",
+            status="Resolved",
+            notes=notes
+        )
+
+
     return True
+
 
 
 def load_analyst_actions():
@@ -1912,6 +2184,65 @@ def incident_management():
         investigating_incidents=investigating_incidents,
         resolved_incidents=resolved_incidents,
         critical_incidents=critical_incidents
+    )
+
+
+# =====================================================
+# Incident Details / Investigation
+# =====================================================
+
+@app.route("/incident/<incident_id>")
+def incident_details(incident_id):
+
+    incidents_df = load_incidents()
+
+    if incidents_df.empty:
+        return "Incident not found.", 404
+
+    matching = incidents_df[
+        incidents_df["Incident ID"]
+        .astype(str)
+        .eq(str(incident_id))
+    ]
+
+    if matching.empty:
+        return "Incident not found.", 404
+
+    incident = matching.iloc[-1].to_dict()
+
+    # ==========================================
+    # Load Incident Timeline
+    # ==========================================
+
+    timeline_df = load_incident_timeline()
+
+    incident_timeline = timeline_df[
+        timeline_df["Incident ID"]
+        .astype(str)
+        .eq(str(incident_id))
+    ].copy()
+
+    # ==========================================
+    # Show newest event first
+    # ==========================================
+
+    if not incident_timeline.empty:
+
+        incident_timeline = incident_timeline.iloc[::-1]
+
+        incident_timeline = (
+            incident_timeline
+            .to_dict(orient="records")
+        )
+
+    else:
+
+        incident_timeline = []
+
+    return render_template(
+        "incident_details.html",
+        incident=incident,
+        incident_timeline=incident_timeline
     )
 
 
