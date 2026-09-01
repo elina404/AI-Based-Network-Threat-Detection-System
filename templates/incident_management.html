@@ -476,7 +476,7 @@
                         </th>
 
                         <th>
-                            Update
+                            Investigation
                         </th>
 
                     </tr>
@@ -492,9 +492,12 @@
 
                         <td>
 
-                            <span class="incident-id">
+                            <a
+                                href="{{ url_for('incident_details', incident_id=incident['Incident ID']) }}"
+                                class="incident-id text-decoration-none"
+                            >
                                 {{ incident["Incident ID"] }}
-                            </span>
+                            </a>
 
                         </td>
 
@@ -612,44 +615,21 @@
 
                         <td>
 
-                                <select
-                                    name="status"
-                                    class="form-select mb-2"
-                                >
+                            <a
+                                href="/incident/{{ incident['Incident ID'] }}"
+                                class="btn btn-sm btn-outline-primary mb-2 w-100"
+                            >
+                                View Investigation
+                            </a>
 
-                                    <option
-                                        value="Open"
-                                        {% if incident["Status"] == "Open" %}selected{% endif %}
-                                    >
-                                        Open
-                                    </option>
+                            <button
+                                type="submit"
+                                class="btn btn-sm btn-primary w-100"
+                            >
+                                Update
+                            </button>
 
-                                    <option
-                                        value="Investigating"
-                                        {% if incident["Status"] == "Investigating" %}selected{% endif %}
-                                    >
-                                        Investigating
-                                    </option>
-
-                                    <option
-                                        value="Resolved"
-                                        {% if incident["Status"] == "Resolved" %}selected{% endif %}
-                                    >
-                                        Resolved
-                                    </option>
-
-                                </select>
-
-                                <button
-                                    type="submit"
-                                    class="btn btn-sm btn-primary w-100"
-                                >
-                                    Update
-                                </button>
-
-                            </form>
-
-                        </td>
+                        </td> 
 
                     </tr>
 

@@ -2006,6 +2006,7 @@ def analyst_action():
         "action"
     )
 
+
     # ==========================================
     # Validate Action
     # ==========================================
@@ -2119,6 +2120,55 @@ def analyst_action():
             "analyst_queue"
         )
     )
+
+
+# ==========================================
+# UPDATE INCIDENT
+# ==========================================
+
+@app.route(
+    "/update-incident",
+    methods=["POST"]
+)
+def update_incident_route():
+
+    incident_id = request.form.get(
+        "incident_id"
+    )
+
+    status = request.form.get(
+        "status"
+    )
+
+    notes = request.form.get(
+        "notes",
+        ""
+    )
+
+    if not incident_id:
+        return (
+            "Incident ID is required.",
+            400
+        )
+
+    updated = update_incident(
+        incident_id=incident_id,
+        status=status,
+        notes=notes
+    )
+
+    if not updated:
+        return (
+            "Incident not found.",
+            404
+        )
+
+    return redirect(
+        url_for(
+            "incident_management"
+        )
+    )
+
 
 
 # =====================================================
@@ -2245,49 +2295,6 @@ def incident_details(incident_id):
         incident_timeline=incident_timeline
     )
 
-
-@app.route(
-    "/update-incident",
-    methods=["POST"]
-)
-def update_incident_route():
-
-    incident_id = request.form.get(
-        "incident_id"
-    )
-
-    status = request.form.get(
-        "status"
-    )
-
-    notes = request.form.get(
-        "notes",
-        ""
-    )
-
-    if not incident_id:
-        return (
-            "Incident ID is required.",
-            400
-        )
-
-    updated = update_incident(
-        incident_id=incident_id,
-        status=status,
-        notes=notes
-    )
-
-    if not updated:
-        return (
-            "Incident not found.",
-            404
-        )
-
-    return redirect(
-        url_for(
-            "incident_management"
-        )
-    )
 
 
 # =====================================================
