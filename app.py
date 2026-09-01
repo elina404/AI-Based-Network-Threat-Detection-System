@@ -1,5 +1,13 @@
 from expected_columns import EXPECTED_COLUMNS
-from flask import Flask, render_template, request, send_file, redirect, url_for
+from flask import (
+    Flask,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    send_file
+)
+
 import pandas as pd
 import joblib
 import os
@@ -530,7 +538,6 @@ def update_incident(incident_id, status, notes):
     # ==========================================
 
     if previous_status != status:
-
         save_incident_timeline(
             incident_id=incident_id,
             event="Status Changed",
@@ -2180,11 +2187,36 @@ def incident_management():
 
     incidents_df = load_incidents()
 
-    incidents = incidents_df.to_dict(
-        orient="records"
-    )
+    # ==========================================
+    # Search & Filter Parameters
+    # ==========================================
 
-    total_incidents = len(incidents)
+    search_query = request.args.get(
+        "search",
+        ""
+    ).strip()
+
+    status_filter = request.args.get(
+        "status",
+        ""
+    ).strip()
+
+    priority_filter = request.args.get(
+        "priority",
+        ""
+    ).strip()
+
+    threat_filter = request.args.get(
+        "threat",
+        ""
+    ).strip()
+
+
+    # ==========================================
+    # Overall Statistics
+    # ==========================================
+
+    total_incidents = len(incidents_df)
 
     open_incidents = int(
         (
@@ -2216,6 +2248,12 @@ def incident_management():
         ).sum()
     )
 
+
+
+    # ==========================================
+    # Priority Statistics
+    # ==========================================
+
     critical_incidents = int(
         (
             incidents_df["Alert Priority"]
@@ -2226,20 +2264,159 @@ def incident_management():
         ).sum()
     )
 
+    high_incidents = int(
+        (
+            incidents_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "high"
+        ).sum()
+    )
+
+    medium_incidents = int(
+        (
+            incidents_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "medium"
+        ).sum()
+    )
+
+    low_incidents = int(
+        (
+            incidents_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            == "low"
+        ).sum()
+    )
+
+
+    # ==========================================
+    # Apply Search
+    # ==========================================
+
+    filtered_df = incidents_df.copy()
+
+    if search_query:
+
+        search_mask = (
+            filtered_df["Incident ID"]
+            .astype(str)
+            .str.contains(
+                search_query,
+                case=False,
+                na=False
+            )
+            |
+            filtered_df["Prediction"]
+            .astype(str)
+            .str.contains(
+                search_query,
+                case=False,
+                na=False
+            )
+            |
+            filtered_df["Report"]
+            .astype(str)
+            .str.contains(
+                search_query,
+                case=False,
+                na=False
+            )
+        )
+
+        filtered_df = filtered_df[
+            search_mask
+        ]
+
+
+    # ==========================================
+    # Apply Status Filter
+    # ==========================================
+
+    if status_filter:
+
+        filtered_df = filtered_df[
+            filtered_df["Status"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            ==
+            status_filter.lower()
+        ]
+
+
+    # ==========================================
+    # Apply Priority Filter
+    # ==========================================
+
+    if priority_filter:
+
+        filtered_df = filtered_df[
+            filtered_df["Alert Priority"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            ==
+            priority_filter.lower()
+        ]
+
+
+    # ==========================================
+    # Apply Threat Level Filter
+    # ==========================================
+
+    if threat_filter:
+
+        filtered_df = filtered_df[
+            filtered_df["Threat Level"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            ==
+            threat_filter.lower()
+        ]
+
+
+    # ==========================================
+    # Convert Filtered Incidents
+    # ==========================================
+
+    incidents = filtered_df.to_dict(
+        orient="records"
+    )
+
+
+    # ==========================================
+    # Render Incident Management
+    # ==========================================
+
     return render_template(
         "incident_management.html",
+
         incidents=incidents,
+
         total_incidents=total_incidents,
         open_incidents=open_incidents,
         investigating_incidents=investigating_incidents,
         resolved_incidents=resolved_incidents,
-        critical_incidents=critical_incidents
+
+        critical_incidents=critical_incidents,
+        high_incidents=high_incidents,
+        medium_incidents=medium_incidents,
+        low_incidents=low_incidents,
+
+        search_query=search_query,
+        status_filter=status_filter,
+        priority_filter=priority_filter,
+        threat_filter=threat_filter
     )
 
 
-# =====================================================
-# Incident Details / Investigation
-# =====================================================
 
 @app.route("/incident/<incident_id>")
 def incident_details(incident_id):
@@ -2271,6 +2448,270 @@ def incident_details(incident_id):
         .astype(str)
         .eq(str(incident_id))
     ].copy()
+
+    # ==========================================
+    # Show newest event first
+    # ==========================================
+
+    if not incident_timeline.empty:
+
+        incident_timeline = incident_timeline.iloc[::-1]
+
+        incident_timeline = (
+            incident_timeline
+            .to_dict(orient="records")
+        )
+
+    else:
+
+        incident_timeline = []
+
+    return render_template(
+        "incident_details.html",
+        incident=incident,
+        incident_timeline=incident_timeline
+    )
+
+
+# =====================================================
+# Incident Details / Investigation
+# =====================================================
+
+@app.route("/incident/<incident_id>/report")
+def incident_report(incident_id):
+
+    incidents_df = load_incidents()
+
+    if incidents_df.empty:
+        return "Incident not found.", 404
+
+    matching = incidents_df[
+        incidents_df["Incident ID"]
+        .astype(str)
+        .eq(str(incident_id))
+    ]
+
+    if matching.empty:
+        return "Incident not found.", 404
+
+    incident = matching.iloc[-1].to_dict()
+
+    # ==========================================
+    # Load Incident Timeline
+    # ==========================================
+
+    timeline_df = load_incident_timeline()
+
+    incident_timeline = timeline_df[
+        timeline_df["Incident ID"]
+        .astype(str)
+        .eq(str(incident_id))
+    ].copy()
+
+    # ==========================================
+    # Generate Report
+    # ==========================================
+
+    report_lines = []
+
+    report_lines.append(
+        "========================================"
+    )
+    report_lines.append(
+        "       SECURITY INCIDENT REPORT"
+    )
+    report_lines.append(
+        "========================================"
+    )
+    report_lines.append("")
+
+    report_lines.append(
+        f"Incident ID     : {incident.get('Incident ID', '')}"
+    )
+
+    report_lines.append(
+        f"Report          : {incident.get('Report', '')}"
+    )
+
+    report_lines.append(
+        f"Dataset Row     : {incident.get('Row', '')}"
+    )
+
+    report_lines.append(
+        f"Prediction      : {incident.get('Prediction', '')}"
+    )
+
+    report_lines.append(
+        f"Threat Level    : {incident.get('Threat Level', '')}"
+    )
+
+    report_lines.append(
+        f"Confidence      : {incident.get('Confidence', '')}%"
+    )
+
+    report_lines.append(
+        f"Alert Priority  : {incident.get('Alert Priority', '')}"
+    )
+
+    report_lines.append(
+        f"Status          : {incident.get('Status', '')}"
+    )
+
+    report_lines.append(
+        f"Created At      : {incident.get('Created At', '')}"
+    )
+
+    report_lines.append(
+        f"Updated At      : {incident.get('Updated At', '')}"
+    )
+
+    report_lines.append("")
+
+    report_lines.append(
+        "----------------------------------------"
+    )
+    report_lines.append(
+        "          ANALYST INVESTIGATION"
+    )
+    report_lines.append(
+        "----------------------------------------"
+    )
+
+    analyst_notes = incident.get(
+        "Analyst Notes",
+        ""
+    )
+
+    if pd.isna(analyst_notes):
+        analyst_notes = ""
+
+    if str(analyst_notes).strip():
+
+        report_lines.append(
+            str(analyst_notes)
+        )
+
+    else:
+
+        report_lines.append(
+            "No analyst notes recorded."
+        )
+
+    report_lines.append("")
+
+    report_lines.append(
+        "----------------------------------------"
+    )
+    report_lines.append(
+        "          INCIDENT TIMELINE"
+    )
+    report_lines.append(
+        "----------------------------------------"
+    )
+
+    if not incident_timeline.empty:
+
+        for _, event in incident_timeline.iterrows():
+
+            report_lines.append(
+                f"Event     : {event.get('Event', '')}"
+            )
+
+            report_lines.append(
+                f"Timestamp : {event.get('Timestamp', '')}"
+            )
+
+            report_lines.append(
+                f"Status    : {event.get('Status', '')}"
+            )
+
+            notes = event.get("Notes", "")
+
+            if pd.isna(notes):
+                notes = ""
+
+            if str(notes).strip():
+
+                report_lines.append(
+                    f"Notes     : {notes}"
+                )
+
+            report_lines.append("")
+
+    else:
+
+        report_lines.append(
+            "No timeline events recorded."
+        )
+
+        report_lines.append("")
+
+    report_lines.append(
+        "========================================"
+    )
+    report_lines.append(
+        "             END OF REPORT"
+    )
+    report_lines.append(
+        "========================================"
+    )
+
+    report_text = "\n".join(
+        report_lines
+    )
+
+    # ==========================================
+    # Save Report
+    # ==========================================
+
+    os.makedirs(
+        "reports",
+        exist_ok=True
+    )
+
+    report_filename = (
+        f"incident_report_{incident_id}.txt"
+    )
+
+    report_path = os.path.join(
+        "reports",
+        report_filename
+    )
+
+    with open(
+        report_path,
+        "w",
+        encoding="utf-8"
+    ) as file:
+
+        file.write(report_text)
+
+    print(
+        "\n========== INCIDENT REPORT =========="
+    )
+
+    print(
+        "Incident ID :",
+        incident_id
+    )
+
+    print(
+        "Report File :",
+        report_path
+    )
+
+    print(
+        "======================================"
+    )
+
+    return send_file(
+        report_path,
+        as_attachment=True,
+        download_name=report_filename,
+        mimetype="text/plain"
+    )
+
+
 
     # ==========================================
     # Show newest event first

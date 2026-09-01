@@ -93,6 +93,18 @@
             color: #dc2626;
         }
 
+        .high-number {
+            color: #ea580c;
+        }
+
+        .medium-number {
+            color: #ca8a04;
+        }
+
+        .low-number {
+            color: #16a34a;
+        }
+
         .incident-card {
             background: white;
             border-radius: 15px;
@@ -184,6 +196,8 @@
         }
 
     </style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 </head>
 
@@ -383,9 +397,14 @@
     </div>
 
 
-    <!-- Critical summary -->
+   
+    <!-- =================================================
+     Priority Summary
+     ================================================= -->
 
     <div class="row g-4 mb-4">
+
+        <!-- Critical -->
 
         <div class="col-md-3">
 
@@ -403,12 +422,339 @@
 
         </div>
 
+
+        <!-- High -->
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    High Priority
+                </div>
+
+                <div class="stat-number high-number">
+                    {{ high_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Medium -->
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    Medium Priority
+                </div>
+
+                <div class="stat-number medium-number">
+                    {{ medium_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- Low -->
+
+        <div class="col-md-3">
+
+            <div class="stat-card">
+
+                <div class="stat-title">
+                    Low Priority
+                </div>
+
+                <div class="stat-number low-number">
+                    {{ low_incidents }}
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =================================================
+     Priority Distribution
+     ================================================= -->
+
+    <div class="incident-card mb-4">
+
+        <div class="mb-4">
+
+            <h4 class="mb-1">
+                Priority Distribution
+            </h4>
+
+            <p class="text-muted mb-0">
+                Distribution of confirmed incidents by alert priority.
+            </p>
+
+        </div>
+
+
+        <div
+            style="
+                max-width: 500px;
+                margin: 0 auto;
+                height: 320px;
+            "
+        >
+
+            <canvas id="priorityDistributionChart"></canvas>
+
+        </div>
+
     </div>
 
 
     <!-- =================================================
          Incident Table
          ================================================= -->
+
+    <!-- =================================================
+     Search & Filter
+     ================================================= -->
+
+    <div class="incident-card mb-4">
+
+        <div class="mb-4">
+
+            <h4 class="mb-1">
+                Search & Filter Incidents
+            </h4>
+
+            <p class="text-muted mb-0">
+                Quickly find incidents by ID, prediction, status,
+                priority, or threat level.
+            </p>
+
+        </div>
+
+
+        <form
+            method="GET"
+            action="/incident-management"
+        >
+
+            <div class="row g-3">
+
+
+                <!-- Search -->
+
+                <div class="col-md-6">
+
+                    <label
+                        for="search"
+                        class="form-label fw-semibold"
+                    >
+                        Search
+                    </label>
+
+                    <input
+                        type="text"
+                        id="search"
+                        name="search"
+                        class="form-control"
+                        placeholder="Incident ID, prediction, or report..."
+                        value="{{ search_query }}"
+                    >
+
+                </div>
+
+
+                <!-- Status -->
+
+                <div class="col-md-2">
+
+                    <label
+                        for="status"
+                        class="form-label fw-semibold"
+                    >
+                        Status
+                    </label>
+
+                    <select
+                        id="status"
+                        name="status"
+                        class="form-select"
+                    >
+
+                        <option
+                            value=""
+                            {% if not status_filter %}selected{% endif %}
+                        >
+                            All
+                        </option>
+
+                        <option
+                            value="Open"
+                            {% if status_filter == "Open" %}selected{% endif %}
+                        >
+                            Open
+                        </option>
+
+                        <option
+                            value="Investigating"
+                            {% if status_filter == "Investigating" %}selected{% endif %}
+                        >
+                            Investigating
+                        </option>
+
+                        <option
+                            value="Resolved"
+                            {% if status_filter == "Resolved" %}selected{% endif %}
+                        >
+                            Resolved
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Priority -->
+
+                <div class="col-md-2">
+
+                    <label
+                        for="priority"
+                        class="form-label fw-semibold"
+                    >
+                        Priority
+                    </label>
+
+                    <select
+                        id="priority"
+                        name="priority"
+                        class="form-select"
+                    >
+
+                        <option
+                            value=""
+                            {% if not priority_filter %}selected{% endif %}
+                        >
+                            All
+                        </option>
+
+                        <option
+                            value="Critical"
+                            {% if priority_filter == "Critical" %}selected{% endif %}
+                        >
+                            Critical
+                        </option>
+
+                        <option
+                            value="High"
+                            {% if priority_filter == "High" %}selected{% endif %}
+                        >
+                            High
+                        </option>
+
+                        <option
+                            value="Medium"
+                            {% if priority_filter == "Medium" %}selected{% endif %}
+                        >
+                            Medium
+                        </option>
+
+                        <option
+                            value="Low"
+                            {% if priority_filter == "Low" %}selected{% endif %}
+                        >
+                            Low
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- Threat Level -->
+
+                <div class="col-md-2">
+
+                    <label
+                        for="threat"
+                        class="form-label fw-semibold"
+                    >
+                        Threat Level
+                    </label>
+
+                    <select
+                        id="threat"
+                        name="threat"
+                        class="form-select"
+                    >
+
+                        <option
+                            value=""
+                            {% if not threat_filter %}selected{% endif %}
+                        >
+                            All
+                        </option>
+
+                        <option
+                            value="Low"
+                            {% if threat_filter == "Low" %}selected{% endif %}
+                        >
+                            Low
+                        </option>
+
+                        <option
+                            value="Medium"
+                            {% if threat_filter == "Medium" %}selected{% endif %}
+                        >
+                            Medium
+                        </option>
+
+                        <option
+                            value="High"
+                            {% if threat_filter == "High" %}selected{% endif %}
+                        >
+                            High
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+            </div>
+
+
+            <!-- Buttons -->
+
+            <div class="d-flex gap-2 mt-4">
+
+                <button
+                    type="submit"
+                    class="btn btn-primary"
+                >
+                    Apply Filters
+                </button>
+
+                <a
+                    href="/incident-management"
+                    class="btn btn-outline-secondary"
+                >
+                    Clear Filters
+                </a>
+
+            </div>
+
+        </form>
+
+    </div>
+
 
     <div class="incident-card">
 
@@ -673,7 +1019,74 @@
 
 </div>
 
+<script>
+
+    const priorityLabels = [
+        "Critical",
+        "High",
+        "Medium",
+        "Low"
+    ];
+
+    const priorityValues = [
+        {{ critical_incidents }},
+        {{ high_incidents }},
+        {{ medium_incidents }},
+        {{ low_incidents }}
+    ];
+
+
+    const priorityChartElement = document.getElementById(
+        "priorityDistributionChart"
+    );
+
+
+    if (priorityChartElement) {
+
+        new Chart(
+            priorityChartElement,
+            {
+                type: "doughnut",
+
+                data: {
+                    labels: priorityLabels,
+
+                    datasets: [
+                        {
+                            data: priorityValues,
+
+                            borderWidth: 2
+                        }
+                    ]
+                },
+
+                options: {
+
+                    responsive: true,
+
+                    maintainAspectRatio: false,
+
+                    plugins: {
+
+                        legend: {
+                            position: "bottom"
+                        },
+
+                        title: {
+                            display: false
+                        }
+
+                    }
+
+                }
+
+            }
+        );
+
+    }
+
+</script>
 
 </body>
-
 </html>
+

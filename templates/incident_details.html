@@ -363,12 +363,23 @@
 
             </div>
 
+            <div class="d-flex gap-2 flex-wrap">
+
             <a
                 href="/incident-management"
                 class="btn btn-outline-secondary btn-back"
             >
                 ← Back to Incidents
             </a>
+
+            <a
+                href="{{ url_for('incident_report', incident_id=incident['Incident ID']) }}"
+                class="btn btn-primary btn-back"
+            >
+                Generate Incident Report
+            </a>
+
+        </div>
 
         </div>
 
