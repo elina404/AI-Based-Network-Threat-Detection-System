@@ -40,6 +40,7 @@ INCIDENT_FILE = os.path.join(
     "incidents.csv"
 )
 
+
 INCIDENT_COLUMNS = [
     "Incident ID",
     "Report",
@@ -51,8 +52,12 @@ INCIDENT_COLUMNS = [
     "Status",
     "Created At",
     "Updated At",
-    "Analyst Notes"
+    "Analyst Notes",
+    "Resolution Summary",
+    "Resolved At",
+    "Assigned Analyst"
 ]
+
 
 def load_incidents():
     """
@@ -303,6 +308,7 @@ def create_incident_from_alert(report, row_number):
         incidents_df
     )
 
+
     new_incident = pd.DataFrame([{
         "Incident ID": incident_id,
         "Report": report_name,
@@ -314,9 +320,12 @@ def create_incident_from_alert(report, row_number):
         "Status": "Open",
         "Created At": now,
         "Updated At": now,
-        "Analyst Notes": ""
+        "Analyst Notes": "",
+        "Resolution Summary": "",
+        "Resolved At": "",
+        "Assigned Analyst": ""
     }])
-
+    
     incidents_df = pd.concat(
         [
             incidents_df,
@@ -468,9 +477,15 @@ def save_incident_timeline(
     return True
 
 
-def update_incident(incident_id, status, notes):
+def update_incident(
+    incident_id,
+    status,
+    notes,
+    resolution_summary=""
+):
     """
-    Update incident status and analyst notes.
+    Update incident status, analyst notes,
+    and resolution information.
     """
 
     incidents_df = load_incidents()
@@ -498,10 +513,6 @@ def update_incident(incident_id, status, notes):
     if status not in allowed_statuses:
         status = "Open"
 
-    # ==========================================
-    # Previous Values
-    # ==========================================
-
     previous_status = str(
         incidents_df.at[index, "Status"]
     )
@@ -510,34 +521,90 @@ def update_incident(incident_id, status, notes):
         incidents_df.at[index, "Analyst Notes"]
     )
 
+    previous_resolution = str(
+        incidents_df.at[index, "Resolution Summary"]
+    )
 
     # ==========================================
-    # Update Incident
+    # Update basic incident information
     # ==========================================
 
     incidents_df.at[index, "Status"] = status
 
     incidents_df.at[index, "Analyst Notes"] = notes
 
+    # ==========================================
+    # Resolution Summary
+    # ==========================================
+
+    if status == "Resolved":
+
+        if resolution_summary.strip():
+
+            incidents_df.at[index, "Resolution Summary"] = (
+                resolution_summary
+            )
+
+        elif not previous_resolution.strip():
+
+            incidents_df.at[index, "Resolution Summary"] = (
+                "Incident resolved by analyst."
+            )
+
+    # ==========================================
+    # Resolved At timestamp
+    # ==========================================
+
+    if (
+        previous_status != "Resolved"
+        and status == "Resolved"
+    ):
+
+        resolved_at = datetime.now().strftime(
+            "%Y-%m-%d %H:%M:%S"
+        )
+
+        incidents_df.at[index, "Resolved At"] = (
+            resolved_at
+        )
+
+    # ==========================================
+    # If incident is reopened
+    # ==========================================
+
+    if (
+        previous_status == "Resolved"
+        and status != "Resolved"
+    ):
+
+        incidents_df.at[index, "Resolved At"] = ""
+
+    # ==========================================
+    # Updated timestamp
+    # ==========================================
+
     updated_at = datetime.now().strftime(
         "%Y-%m-%d %H:%M:%S"
     )
 
-    incidents_df.at[index, "Updated At"] = updated_at
-
+    incidents_df.at[index, "Updated At"] = (
+        updated_at
+    )
 
     # ==========================================
-    # Save Incident
+    # Save incident
     # ==========================================
 
-    save_incidents(incidents_df)
-
+    save_incidents(
+        incidents_df
+    )
 
     # ==========================================
     # Timeline: Status Changed
     # ==========================================
 
     if previous_status != status:
+
         save_incident_timeline(
             incident_id=incident_id,
             event="Status Changed",
@@ -548,9 +615,8 @@ def update_incident(incident_id, status, notes):
             )
         )
 
-
     # ==========================================
-    # Timeline: Notes Updated
+    # Timeline: Analyst Notes Updated
     # ==========================================
 
     if previous_notes != notes:
@@ -562,7 +628,6 @@ def update_incident(incident_id, status, notes):
             notes=notes
         )
 
-
     # ==========================================
     # Timeline: Incident Resolved
     # ==========================================
@@ -572,13 +637,41 @@ def update_incident(incident_id, status, notes):
         and status == "Resolved"
     ):
 
+        final_resolution = incidents_df.at[
+            index,
+            "Resolution Summary"
+        ]
+
         save_incident_timeline(
             incident_id=incident_id,
             event="Incident Resolved",
             status="Resolved",
-            notes=notes
+            notes=final_resolution
         )
 
+    # ==========================================
+    # Timeline: Resolution Updated
+    # ==========================================
+
+    if (
+        status == "Resolved"
+        and previous_resolution != str(
+            incidents_df.at[
+                index,
+                "Resolution Summary"
+            ]
+        )
+    ):
+
+        save_incident_timeline(
+            incident_id=incident_id,
+            event="Resolution Summary Updated",
+            status="Resolved",
+            notes=incidents_df.at[
+                index,
+                "Resolution Summary"
+            ]
+        )
 
     return True
 
@@ -2150,7 +2243,12 @@ def update_incident_route():
     notes = request.form.get(
         "notes",
         ""
-    )
+    ).strip()
+
+    resolution_summary = request.form.get(
+        "resolution_summary",
+        ""
+    ).strip()
 
     if not incident_id:
         return (
@@ -2161,7 +2259,8 @@ def update_incident_route():
     updated = update_incident(
         incident_id=incident_id,
         status=status,
-        notes=notes
+        notes=notes,
+        resolution_summary=resolution_summary
     )
 
     if not updated:
@@ -2565,6 +2664,18 @@ def incident_report(incident_id):
         f"Updated At      : {incident.get('Updated At', '')}"
     )
 
+    resolved_at = incident.get(
+        "Resolved At",
+        ""
+    )
+
+    if pd.isna(resolved_at) or not str(resolved_at).strip():
+        resolved_at = "Not resolved yet"
+
+    report_lines.append(
+        f"Resolved At     : {resolved_at}"
+    )
+
     report_lines.append("")
 
     report_lines.append(
@@ -2595,6 +2706,32 @@ def incident_report(incident_id):
 
         report_lines.append(
             "No analyst notes recorded."
+        )
+
+    report_lines.append("")
+
+    report_lines.append(
+        "----------------------------------------"
+    )
+    report_lines.append(
+        "               RESOLUTION"
+    )
+    report_lines.append(
+        "----------------------------------------"
+    )
+
+    resolution_summary = incident.get(
+        "Resolution Summary",
+        ""
+    )
+
+    if pd.isna(resolution_summary) or not str(resolution_summary).strip():
+        report_lines.append(
+            "Not resolved yet."
+        )
+    else:
+        report_lines.append(
+            str(resolution_summary)
         )
 
     report_lines.append("")
