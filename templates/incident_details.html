@@ -589,6 +589,7 @@
                 </div>
 
 
+               ```html
                 <div class="info-row">
 
                     <span class="info-label">
@@ -600,6 +601,46 @@
                     </span>
 
                 </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Resolved At
+                    </span>
+
+                    <span class="info-value">
+                        {% if incident["Resolved At"] %}
+                            {{ incident["Resolved At"] }}
+                        {% else %}
+                            <span class="text-muted">
+                                Not resolved yet
+                            </span>
+                        {% endif %}
+                    </span>
+
+                </div>
+
+
+                <div class="info-row">
+
+                    <span class="info-label">
+                        Assigned Analyst
+                    </span>
+
+                    <span class="info-value">
+                        {% if incident["Assigned Analyst"] %}
+                            {{ incident["Assigned Analyst"] }}
+                        {% else %}
+                            <span class="text-muted">
+                                Not assigned
+                            </span>
+                        {% endif %}
+                    </span>
+
+                </div>
+                ```
+
 
             </div>
 
@@ -775,7 +816,53 @@
                 </div>
 
 
-                <!-- Notes -->
+
+                <div class="col-md-6">
+                <label for="assigned_analyst" class="form-label fw-bold">
+                    Assigned Analyst
+                </label>
+
+                <select
+                    id="assigned_analyst"
+                    name="assigned_analyst"
+                    class="form-select"
+                >
+                    <option value="">
+                        -- Select Analyst --
+                    </option>
+
+                    <option
+                        value="SOC Analyst 1"
+                        {% if incident["Assigned Analyst"] == "SOC Analyst 1" %}selected{% endif %}
+                    >
+                        SOC Analyst 1
+                    </option>
+
+                    <option
+                        value="SOC Analyst 2"
+                        {% if incident["Assigned Analyst"] == "SOC Analyst 2" %}selected{% endif %}
+                    >
+                        SOC Analyst 2
+                    </option>
+
+                    <option
+                        value="SOC Analyst 3"
+                        {% if incident["Assigned Analyst"] == "SOC Analyst 3" %}selected{% endif %}
+                    >
+                        SOC Analyst 3
+                    </option>
+
+                    <option
+                        value="Senior SOC Analyst"
+                        {% if incident["Assigned Analyst"] == "Senior SOC Analyst" %}selected{% endif %}
+                    >
+                        Senior SOC Analyst
+                    </option>
+                </select>
+            </div>
+        
+
+                <!-- Analyst Notes -->
 
                 <div class="col-md-8">
 
@@ -794,6 +881,32 @@
                     >{{ incident["Analyst Notes"] }}</textarea>
 
                 </div>
+
+
+                <!-- Resolution Summary -->
+
+                <div class="col-12">
+
+                    <label
+                        for="resolution_summary"
+                        class="form-label fw-bold"
+                    >
+                        Resolution Summary
+                    </label>
+
+                    <textarea
+                        id="resolution_summary"
+                        name="resolution_summary"
+                        class="form-control"
+                        placeholder="Describe how the incident was investigated, contained, and resolved..."
+                    >{{ incident["Resolution Summary"] }}</textarea>
+
+                    <div class="form-text">
+                        Add a final summary when the incident is marked as Resolved.
+                    </div>
+
+                </div>
+
 
             </div>
 

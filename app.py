@@ -481,7 +481,8 @@ def update_incident(
     incident_id,
     status,
     notes,
-    resolution_summary=""
+    resolution_summary="",
+    assigned_analyst=""
 ):
     """
     Update incident status, analyst notes,
@@ -525,13 +526,17 @@ def update_incident(
         incidents_df.at[index, "Resolution Summary"]
     )
 
+    previous_assigned_analyst = str(
+        incidents_df.at[index, "Assigned Analyst"]
+)
+
     # ==========================================
     # Update basic incident information
     # ==========================================
 
     incidents_df.at[index, "Status"] = status
-
     incidents_df.at[index, "Analyst Notes"] = notes
+    incidents_df.at[index, "Assigned Analyst"] = assigned_analyst
 
     # ==========================================
     # Resolution Summary
@@ -620,12 +625,29 @@ def update_incident(
     # ==========================================
 
     if previous_notes != notes:
-
         save_incident_timeline(
             incident_id=incident_id,
             event="Analyst Notes Updated",
             status=status,
             notes=notes
+        )
+
+    # Timeline: Analyst Assignment Changed
+    if previous_assigned_analyst != assigned_analyst:
+        if assigned_analyst:
+            assignment_note = (
+                f"Incident assigned to {assigned_analyst}."
+            )
+        else:
+            assignment_note = (
+                "Incident assignment removed."
+            )
+
+        save_incident_timeline(
+            incident_id=incident_id,
+            event="Analyst Assignment Changed",
+            status=status,
+            notes=assignment_note
         )
 
     # ==========================================
@@ -2250,6 +2272,11 @@ def update_incident_route():
         ""
     ).strip()
 
+    assigned_analyst = request.form.get(
+        "assigned_analyst",
+        ""
+    ).strip()
+
     if not incident_id:
         return (
             "Incident ID is required.",
@@ -2260,7 +2287,8 @@ def update_incident_route():
         incident_id=incident_id,
         status=status,
         notes=notes,
-        resolution_summary=resolution_summary
+        resolution_summary=resolution_summary,
+        assigned_analyst=assigned_analyst
     )
 
     if not updated:

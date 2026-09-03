@@ -814,6 +814,10 @@
                         </th>
 
                         <th>
+                            Assigned Analyst
+                        </th>
+
+                        <th>
                             Created
                         </th>
 
@@ -927,6 +931,26 @@
                         </td>
 
 
+
+                        <td>
+
+                            {% if incident["Assigned Analyst"] %}
+
+                                <span class="badge bg-light text-dark border">
+                                    {{ incident["Assigned Analyst"] }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="text-muted">
+                                    Not assigned
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+                        
                         <td>
 
                             <small>
