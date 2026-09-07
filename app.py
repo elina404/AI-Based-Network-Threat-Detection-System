@@ -8,18 +8,220 @@ from flask import (
     send_file
 )
 
+from werkzeug.security import generate_password_hash
+
 import pandas as pd
 import joblib
 import os
 import glob
 from datetime import datetime
 from utils.dashboard_analytics import get_dashboard_analytics
+import mysql.connector
+
 
 # =====================================================
 # Flask App
 # =====================================================
 
 app = Flask(__name__)
+
+
+# =====================================================
+# MySQL Database Configuration
+# =====================================================
+
+MYSQL_CONFIG = {
+    "host": "localhost",
+    "user": "root",
+    "password": "",
+    "database": "threat detector"
+}
+
+
+def get_db_connection():
+    return mysql.connector.connect(
+        host=MYSQL_CONFIG["host"],
+        user=MYSQL_CONFIG["user"],
+        password=MYSQL_CONFIG["password"],
+        database=MYSQL_CONFIG["database"]
+    )
+
+def save_prediction_to_mysql(
+    filename,
+    report_filename,
+    record_count,
+    predictions,
+    threat_levels,
+    prediction_confidence,
+    confidence_status,
+    review_required,
+    alert_priorities
+):
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor()
+
+        # ==========================================
+        # 1. Save Dataset
+        # ==========================================
+
+        cursor.execute(
+            """
+            INSERT INTO datasets
+            (user_id, filename, record_count, report_filename)
+            VALUES (%s, %s, %s, %s)
+            """,
+            (
+                None,
+                filename,
+                int(record_count),
+                report_filename
+            )
+        )
+
+        dataset_id = cursor.lastrowid
+
+        # ==========================================
+        # 2. Dataset Detection Summary
+        # ==========================================
+
+        total_records = len(predictions)
+
+        attack_count = sum(
+            1
+            for prediction in predictions
+            if str(prediction).upper() != "BENIGN"
+        )
+
+        if attack_count > 0:
+            dataset_prediction = "Threat Detected"
+            dataset_threat_level = "High"
+        else:
+            dataset_prediction = "BENIGN"
+            dataset_threat_level = "Low"
+
+        average_confidence = (
+            float(sum(prediction_confidence))
+            / len(prediction_confidence)
+            if len(prediction_confidence) > 0
+            else 0.0
+        )
+
+        cursor.execute(
+            """
+            INSERT INTO detection_records
+            (
+                user_id,
+                dataset_id,
+                prediction,
+                threat_level,
+                confidence
+            )
+            VALUES (%s, %s, %s, %s, %s)
+            """,
+            (
+                None,
+                dataset_id,
+                dataset_prediction,
+                dataset_threat_level,
+                round(average_confidence, 4)
+            )
+        )
+
+        detection_id = cursor.lastrowid
+
+        # ==========================================
+        # 3. Save Individual Prediction Results
+        # ==========================================
+
+        for index in range(total_records):
+
+            cursor.execute(
+                """
+                INSERT INTO prediction_results
+                (
+                    detection_id,
+                    row_number,
+                    prediction,
+                    threat_level,
+                    confidence,
+                    confidence_status,
+                    review_required,
+                    alert_priority
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (
+                    detection_id,
+                    index + 1,
+                    str(predictions[index]),
+                    str(threat_levels[index]),
+                    round(
+                        float(prediction_confidence[index]),
+                        4
+                    ),
+                    str(confidence_status[index]),
+                    "Yes"
+                    if prediction_confidence[index] < 0.70
+                    else "No",
+                    str(alert_priorities[index])
+                )
+            )
+
+        connection.commit()
+
+        print("\n========== MYSQL SAVE ==========")
+        print("Dataset ID    :", dataset_id)
+        print("Detection ID  :", detection_id)
+        print("Records Saved :", total_records)
+        print("MySQL Save    : SUCCESS")
+
+        return True
+
+    except Exception as e:
+
+        if connection:
+            connection.rollback()
+
+        print("\n========== MYSQL SAVE ERROR ==========")
+        print(str(e))
+
+        return False
+
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
+
+
+
+@app.route("/test-db")
+def test_db():
+
+    try:
+        connection = get_db_connection()
+
+        cursor = connection.cursor()
+
+        cursor.execute("SELECT DATABASE();")
+
+        database_name = cursor.fetchone()[0]
+
+        cursor.close()
+        connection.close()
+
+        return f"MySQL connection successful! Database: {database_name}"
+
+    except Exception as e:
+
+        return f"MySQL connection failed: {str(e)}", 500
+
 
 # =====================================================
 # Analyst Action Storage
@@ -1086,6 +1288,182 @@ def get_analyst_queue_statistics():
 
 
 # =====================================================
+# User Registration
+# =====================================================
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+
+    if request.method == "POST":
+
+        username = request.form.get(
+            "username",
+            ""
+        ).strip()
+
+        email = request.form.get(
+            "email",
+            ""
+        ).strip()
+
+        password = request.form.get(
+            "password",
+            ""
+        )
+
+        confirm_password = request.form.get(
+            "confirm_password",
+            ""
+        )
+
+
+        # ==========================================
+        # Basic Validation
+        # ==========================================
+
+        if not username or not email or not password:
+
+            return render_template(
+                "register.html",
+                error="All fields are required."
+            )
+
+
+        if password != confirm_password:
+
+            return render_template(
+                "register.html",
+                error="Passwords do not match."
+            )
+
+
+        if len(password) < 8:
+
+            return render_template(
+                "register.html",
+                error="Password must be at least 8 characters long."
+            )
+
+
+        connection = None
+        cursor = None
+
+        try:
+
+            connection = get_db_connection()
+
+            cursor = connection.cursor(
+                dictionary=True
+            )
+
+
+            # ==========================================
+            # Check Existing Username / Email
+            # ==========================================
+
+            cursor.execute(
+                """
+                SELECT id
+                FROM users
+                WHERE username = %s
+                   OR email = %s
+                """,
+                (
+                    username,
+                    email
+                )
+            )
+
+            existing_user = cursor.fetchone()
+
+
+            if existing_user:
+
+                return render_template(
+                    "register.html",
+                    error="Username or email already exists."
+                )
+
+
+            # ==========================================
+            # Secure Password Hash
+            # ==========================================
+
+            password_hash = generate_password_hash(
+                password
+            )
+
+
+            # ==========================================
+            # Create User
+            # ==========================================
+
+            cursor.execute(
+                """
+                INSERT INTO users
+                (
+                    username,
+                    email,
+                    password_hash,
+                    role
+                )
+                VALUES (%s, %s, %s, %s)
+                """,
+                (
+                    username,
+                    email,
+                    password_hash,
+                    "User"
+                )
+            )
+
+
+            connection.commit()
+
+
+            print("\n========== USER REGISTERED ==========")
+            print("Username :", username)
+            print("Email    :", email)
+            print("Role     : User")
+            print("=====================================\n")
+
+
+            return redirect(
+                url_for("register")
+            )
+
+
+        except Exception as e:
+
+            if connection:
+                connection.rollback()
+
+            print(
+                "Registration Error:",
+                str(e)
+            )
+
+            return render_template(
+                "register.html",
+                error="Unable to create account."
+            )
+
+
+        finally:
+
+            if cursor:
+                cursor.close()
+
+            if connection:
+                connection.close()
+
+
+    return render_template(
+        "register.html"
+    )
+
+
+# =====================================================
 # Load AI Model
 # =====================================================
 
@@ -1450,24 +1828,16 @@ def predict():
                 # ==========================================
 
                 result_df = pd.DataFrame({
-
                     "Row": range(1, len(attack_names) + 1),
-
                     "Prediction": attack_names,
-
                     "Threat Level": threat_levels,
-
                     "Confidence": (prediction_confidence * 100).round(2),
-
                     "Confidence Status": confidence_status,
-
                     "Review Required": [
                         "Yes" if confidence < 0.70 else "No"
                         for confidence in prediction_confidence
                     ],
-
                     "Alert Priority": alert_priorities
-
                 })    
 
                 timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -1481,6 +1851,34 @@ def predict():
                     REPORT_FILE,
                     index=False
                 )
+
+
+                # ==========================================
+                # Save Prediction Data to MySQL
+                # ==========================================
+
+                mysql_save_success = save_prediction_to_mysql(
+                    filename=file.filename,
+                    report_filename=os.path.basename(REPORT_FILE),
+                    record_count=len(result_df),
+                    predictions=attack_names,
+                    threat_levels=threat_levels,
+                    prediction_confidence=prediction_confidence,
+                    confidence_status=confidence_status,
+                    review_required=[
+                        "Yes" if confidence < 0.70 else "No"
+                        for confidence in prediction_confidence
+                    ],
+                    alert_priorities=alert_priorities
+                )
+
+                if not mysql_save_success:
+                    print(
+                        "WARNING: Prediction completed, "
+                        "but MySQL storage failed."
+                    )
+
+                    
 
                 # ==========================================
                 # Review Required Summary
@@ -2421,6 +2819,73 @@ def incident_management():
         ).sum()
     )
 
+    # ==========================================
+    # Analyst Workload
+    # ==========================================
+
+    analyst_names = [
+        "SOC Analyst 1",
+        "SOC Analyst 2",
+        "SOC Analyst 3",
+        "Senior SOC Analyst"
+    ]
+
+    # Only Open and Investigating incidents
+    # are considered active workload.
+    active_incidents_df = incidents_df[
+        incidents_df["Status"]
+        .astype(str)
+        .str.strip()
+        .str.lower()
+        .isin([
+            "open",
+            "investigating"
+        ])
+    ].copy()
+
+    analyst_workload = []
+
+    for analyst in analyst_names:
+
+        count = int(
+            (
+                active_incidents_df["Assigned Analyst"]
+                .astype(str)
+                .str.strip()
+                .eq(analyst)
+            ).sum()
+        )
+
+        analyst_workload.append({
+            "analyst": analyst,
+            "count": count
+        })
+
+    assigned_active_incidents = int(
+        (
+            active_incidents_df["Assigned Analyst"]
+            .astype(str)
+            .str.strip()
+            .ne("")
+            &
+            active_incidents_df["Assigned Analyst"]
+            .astype(str)
+            .str.strip()
+            .ne("nan")
+        ).sum()
+    )
+
+    unassigned_active_incidents = int(
+        (
+            active_incidents_df["Assigned Analyst"]
+            .astype(str)
+            .str.strip()
+            .isin([
+                "",
+                "nan"
+            ])
+        ).sum()
+    )
 
     # ==========================================
     # Apply Search
@@ -2524,9 +2989,7 @@ def incident_management():
 
     return render_template(
         "incident_management.html",
-
         incidents=incidents,
-
         total_incidents=total_incidents,
         open_incidents=open_incidents,
         investigating_incidents=investigating_incidents,
@@ -2536,6 +2999,10 @@ def incident_management():
         high_incidents=high_incidents,
         medium_incidents=medium_incidents,
         low_incidents=low_incidents,
+
+        analyst_workload=analyst_workload,
+        assigned_active_incidents=assigned_active_incidents,
+        unassigned_active_incidents=unassigned_active_incidents,
 
         search_query=search_query,
         status_filter=status_filter,
@@ -2910,106 +3377,164 @@ def incident_report(incident_id):
 @app.route("/history")
 def history():
 
-        report_files = glob.glob(
-            os.path.join(
-                "reports",
-                "prediction_report_*.csv"
-            )
+    connection = None
+    cursor = None
+
+    try:
+        connection = get_db_connection()
+        cursor = connection.cursor(dictionary=True)
+
+        # ==========================================
+        # Get Detection History from MySQL
+        # ==========================================
+        cursor.execute(
+            """
+            SELECT
+                d.id AS dataset_id,
+                d.filename,
+                d.record_count,
+                d.uploaded_at,
+                d.report_filename,
+                dr.id AS detection_id
+            FROM datasets d
+            LEFT JOIN detection_records dr
+                ON dr.dataset_id = d.id
+            ORDER BY d.uploaded_at DESC
+            """
         )
+
+        database_history = cursor.fetchall()
 
         history_data = []
 
-        total_reports = len(report_files)
+        # ==========================================
+        # Build History Data
+        # ==========================================
+        for item in database_history:
 
-        latest_report = "N/A"
+            detection_id = item["detection_id"]
 
-        if report_files:
+            benign_count = 0
+            attack_count = 0
 
-            latest_report_file = max(
-                report_files,
-                key=os.path.getmtime
-            )
+            # --------------------------------------
+            # Count predictions for this detection
+            # --------------------------------------
+            if detection_id:
 
-            latest_report = datetime.fromtimestamp(
-                os.path.getmtime(latest_report_file)
-            ).strftime("%d %b %Y, %I:%M %p")
+                cursor.execute(
+                    """
+                    SELECT
+                        SUM(
+                            CASE
+                                WHEN UPPER(TRIM(prediction)) = 'BENIGN'
+                                THEN 1
+                                ELSE 0
+                            END
+                        ) AS benign_count,
 
+                        COUNT(*) AS total_count
 
-        for report in sorted(
-            report_files,
-            key=os.path.getmtime,
-            reverse=True
-        ):
+                    FROM prediction_results
 
-            filename = os.path.basename(report)
-
-            timestamp = os.path.getmtime(report)
-
-            date = datetime.fromtimestamp(
-                timestamp
-            ).strftime("%d %b %Y, %I:%M %p")
-
-
-
-            # Read report statistics
-
-            try:
-
-                report_df = pd.read_csv(report)
-
-                record_count = len(report_df)
-
-                benign_count = (
-                    report_df["Prediction"]
-                    .astype(str)
-                    .str.upper()
-                    .eq("BENIGN")
-                    .sum()
+                    WHERE detection_id = %s
+                    """,
+                    (detection_id,)
                 )
 
-                attack_count = record_count - benign_count
+                statistics = cursor.fetchone()
 
-                if attack_count > 0:
+                if statistics:
 
-                    threat_status = "THREATS DETECTED"
+                    benign_count = int(
+                        statistics["benign_count"] or 0
+                    )
 
-                else:
+                    total_count = int(
+                        statistics["total_count"] or 0
+                    )
 
-                    threat_status = "SAFE"
+                    attack_count = (
+                        total_count - benign_count
+                    )
 
-            except Exception:
+            # --------------------------------------
+            # Threat Status
+            # --------------------------------------
+            if attack_count > 0:
+                threat_status = "THREATS DETECTED"
+            else:
+                threat_status = "SAFE"
 
-                record_count = 0
+            # --------------------------------------
+            # Format Date
+            # --------------------------------------
+            uploaded_at = item["uploaded_at"]
 
-                benign_count = 0
+            if uploaded_at:
+                date = uploaded_at.strftime(
+                    "%d %b %Y, %I:%M %p"
+                )
+            else:
+                date = "N/A"
 
-                attack_count = 0
+            # --------------------------------------
+            # Report filename
+            # --------------------------------------
+            report_filename = (
+                item["report_filename"]
+            )
 
-                threat_status = "N/A"
-
-
+            # --------------------------------------
+            # History Record
+            # --------------------------------------
             history_data.append({
 
                 "date": date,
 
-                "filename": filename,
+                "filename": item["filename"],
 
-                "record_count": record_count,
+                "report_filename":
+                    report_filename,
 
-                "benign_count": int(benign_count),
+                "record_count":
+                    int(item["record_count"] or 0),
 
-                "attack_count": int(attack_count),
+                "benign_count":
+                    benign_count,
 
-                "threat_status": threat_status,
+                "attack_count":
+                    attack_count,
+
+                "threat_status":
+                    threat_status,
 
                 "download_url":
-                    "/download-report?file=" + filename,
+                    (
+                        "/download-report?file="
+                        + report_filename
+                    )
+                    if report_filename
+                    else "",
 
                 "view_url":
-                    "/view-report?file=" + filename
-
+                    (
+                        "/view-report?file="
+                        + report_filename
+                    )
+                    if report_filename
+                    else ""
             })
 
+        # ==========================================
+        # History Summary
+        # ==========================================
+        total_reports = len(history_data)
+
+        if history_data:
+            latest_report = history_data[0]["date"]
+        else:
+            latest_report = "N/A"
 
         return render_template(
             "history.html",
@@ -3017,6 +3542,26 @@ def history():
             total_reports=total_reports,
             latest_report=latest_report
         )
+
+    except Exception as e:
+
+        print(
+            "MySQL History Error:",
+            str(e)
+        )
+
+        return (
+            f"Unable to load detection history: {str(e)}",
+            500
+        )
+
+    finally:
+
+        if cursor:
+            cursor.close()
+
+        if connection:
+            connection.close()
 
 # =====================================================
 # View Historical Prediction Report
