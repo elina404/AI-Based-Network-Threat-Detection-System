@@ -5,10 +5,14 @@ from flask import (
     request,
     redirect,
     url_for,
-    send_file
+    send_file,
+    session
 )
 
-from werkzeug.security import generate_password_hash
+from werkzeug.security import (
+    generate_password_hash,
+    check_password_hash
+)
 
 import pandas as pd
 import joblib
@@ -24,7 +28,7 @@ import mysql.connector
 # =====================================================
 
 app = Flask(__name__)
-
+app.secret_key = "change-this-to-a-secure-secret-key"
 
 # =====================================================
 # MySQL Database Configuration
@@ -45,6 +49,11 @@ def get_db_connection():
         password=MYSQL_CONFIG["password"],
         database=MYSQL_CONFIG["database"]
     )
+
+
+def login_required():
+    return "user_id" in session
+
 
 def save_prediction_to_mysql(
     filename,
@@ -198,6 +207,23 @@ def save_prediction_to_mysql(
 
         if connection:
             connection.close()
+
+
+
+
+
+@app.route("/session-test")
+def session_test():
+    if "user_id" not in session:
+        return "No active session. Please login first."
+
+    return f"""
+    <h2>Session Test Successful</h2>
+    <p>User ID: {session.get("user_id")}</p>
+    <p>Username: {session.get("username")}</p>
+    <p>Role: {session.get("role")}</p>
+    """
+
 
 
 
@@ -1463,6 +1489,155 @@ def register():
     )
 
 
+
+# =====================================================
+# User Login
+# =====================================================
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+
+    if request.method == "POST":
+
+        username_or_email = request.form.get(
+            "username_or_email",
+            ""
+        ).strip()
+
+        password = request.form.get(
+            "password",
+            ""
+        )
+
+        # ==========================================
+        # Basic Validation
+        # ==========================================
+
+        if not username_or_email or not password:
+
+            return render_template(
+                "login.html",
+                error="Username/email and password are required."
+            )
+
+        connection = None
+        cursor = None
+
+        try:
+
+            connection = get_db_connection()
+
+            cursor = connection.cursor(
+                dictionary=True
+            )
+
+            # ==========================================
+            # Find User
+            # ==========================================
+
+            cursor.execute(
+                """
+                SELECT
+                    id,
+                    username,
+                    email,
+                    password_hash,
+                    role
+                FROM users
+                WHERE username = %s
+                   OR email = %s
+                LIMIT 1
+                """,
+                (
+                    username_or_email,
+                    username_or_email
+                )
+            )
+
+            user = cursor.fetchone()
+
+            # ==========================================
+            # User Not Found
+            # ==========================================
+
+            if not user:
+
+                return render_template(
+                    "login.html",
+                    error="Invalid username/email or password."
+                )
+
+            # ==========================================
+            # Secure Password Verification
+            # ==========================================
+
+            password_valid = check_password_hash(
+                user["password_hash"],
+                password
+            )
+
+            if not password_valid:
+
+                return render_template(
+                    "login.html",
+                    error="Invalid username/email or password."
+                )
+
+            # ==========================================
+            # Login Successful
+            # ==========================================
+
+            session["user_id"] = user["id"]
+            session["username"] = user["username"]
+            session["role"] = user["role"]
+
+
+            print("\n========== USER LOGIN ==========")
+            print("User ID  :", user["id"])
+            print("Username :", user["username"])
+            print("Email    :", user["email"])
+            print("Role     :", user["role"])
+            print("Login    : SUCCESS")
+            print("================================\n")
+
+            return render_template(
+                "login.html",
+                success=f"Login successful. Welcome, {user['username']}!"
+            )
+
+        except Exception as e:
+
+            print(
+                "Login Error:",
+                str(e)
+            )
+
+            return render_template(
+                "login.html",
+                error="Unable to process login."
+            )
+
+        finally:
+
+            if cursor:
+                cursor.close()
+
+            if connection:
+                connection.close()
+
+    return render_template(
+        "login.html"
+    )
+
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+
 # =====================================================
 # Load AI Model
 # =====================================================
@@ -1504,6 +1679,9 @@ def home():
 
 @app.route("/analytics")
 def analytics():
+
+    if not login_required():
+        return redirect(url_for("login"))
 
     dashboard_data = get_dashboard_analytics()
 
@@ -1598,6 +1776,10 @@ def analytics():
 
 @app.route("/predict", methods=["GET", "POST"])
 def predict():
+
+    if not login_required():
+        return redirect(url_for("login"))
+
 
     # Dashboard statistics
     high_threat_count = 0
@@ -3376,6 +3558,9 @@ def incident_report(incident_id):
 
 @app.route("/history")
 def history():
+
+    if not login_required():
+        return redirect(url_for("login"))
 
     connection = None
     cursor = None
